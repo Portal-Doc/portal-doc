@@ -68,14 +68,6 @@ export function firstName(full?: string | null): string {
   return (full ?? '').trim().split(/\s+/)[0] ?? '';
 }
 
-export function greeting(): string {
-  const h = new Date().getHours();
-  if (h < 6) return 'Buenas noches';
-  if (h < 14) return 'Buenos días';
-  if (h < 21) return 'Buenas tardes';
-  return 'Buenas noches';
-}
-
 export function initials(first?: string, last?: string): string {
   return `${(first ?? '').charAt(0)}${(last ?? '').charAt(0)}`.toUpperCase();
 }

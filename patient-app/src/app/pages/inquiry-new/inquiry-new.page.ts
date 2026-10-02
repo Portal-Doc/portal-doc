@@ -7,21 +7,19 @@ import {
   IonFooter,
   IonHeader,
   IonIcon,
-  IonRange,
   IonSpinner,
   IonTextarea,
   IonTitle,
   IonToolbar,
   NavController,
 } from '@ionic/angular/standalone';
-import { CategoryMeta, INQUIRY_CATEGORIES, painMeta } from '../../core/catalog';
+import { CategoryMeta, INQUIRY_CATEGORIES } from '../../core/catalog';
 import { Inquiry } from '../../core/models';
 import { PatientStore } from '../../core/store.service';
-import { FaceComponent } from '../../shared/face.component';
+import { PainSliderComponent } from '../../shared/pain-slider.component';
 import { UiService } from '../../shared/ui.service';
 
-type StepKey = 'category' | 'reason' | 'severity' | 'message';
-
+/** Nueva consulta en 2 pasos: 1) categoría + motivo en la misma pantalla, 2) detalles y enviar. */
 @Component({
   selector: 'pd-inquiry-new',
   imports: [
@@ -34,10 +32,9 @@ type StepKey = 'category' | 'reason' | 'severity' | 'message';
     IonContent,
     IonFooter,
     IonIcon,
-    IonRange,
     IonTextarea,
     IonSpinner,
-    FaceComponent,
+    PainSliderComponent,
   ],
   templateUrl: './inquiry-new.page.html',
   styleUrl: './inquiry-new.page.scss',
@@ -52,102 +49,32 @@ export class InquiryNewPage {
   readonly reason = signal<string | null>(null);
   readonly severity = signal(3);
   readonly message = signal('');
-  readonly stepIndex = signal(0);
+  readonly step = signal<1 | 2>(1);
   readonly sending = signal(false);
   readonly created = signal<Inquiry | null>(null);
-  readonly direction = signal<'fwd' | 'back'>('fwd');
 
-  readonly steps = computed<StepKey[]>(() =>
-    this.category()?.key === 'symptom'
-      ? ['category', 'reason', 'severity', 'message']
-      : ['category', 'reason', 'message'],
-  );
-  readonly step = computed(() => this.steps()[this.stepIndex()]);
-  readonly isLast = computed(() => this.stepIndex() === this.steps().length - 1);
-  readonly pain = computed(() => painMeta(this.severity()));
-  readonly urgent = computed(() => this.category()?.key === 'symptom' && this.severity() >= 8);
+  readonly isSymptom = computed(() => this.category()?.key === 'symptom');
+  readonly urgent = computed(() => this.isSymptom() && this.severity() >= 8);
   readonly requiresText = computed(() => /^otro/i.test(this.reason() ?? ''));
-
-  readonly canContinue = computed(() => {
-    switch (this.step()) {
-      case 'category':
-        return !!this.category();
-      case 'reason':
-        return !!this.reason();
-      case 'severity':
-        return true;
-      case 'message':
-        return !this.requiresText() || this.message().trim().length >= 3;
-    }
-  });
-
-  readonly stepTitle = computed(() => {
-    switch (this.step()) {
-      case 'category':
-        return '¿Sobre qué quieres consultar?';
-      case 'reason':
-        return this.category()?.key === 'symptom' ? '¿Qué estás notando?' : '¿Cuál es el motivo?';
-      case 'severity':
-        return '¿Con qué intensidad?';
-      default:
-        return '¿Algo más que debamos saber?';
-    }
-  });
-  readonly stepSubtitle = computed(() => {
-    switch (this.step()) {
-      case 'category':
-        return 'Así tu consulta llega directamente a la persona adecuada.';
-      case 'reason':
-        return 'Elige la opción que mejor lo describa.';
-      case 'severity':
-        return 'Desliza para indicarlo, de 0 (nada) a 10 (el peor imaginable).';
-      default:
-        return this.requiresText()
-          ? 'Cuéntanos brevemente qué necesitas.'
-          : 'Es opcional. Revisa el resumen y envíalo.';
-    }
-  });
+  readonly canSend = computed(() => !this.requiresText() || this.message().trim().length >= 3);
 
   ionViewWillEnter(): void {
     if (!this.store.journey()) this.store.load().catch(() => undefined);
     else void this.store.loadClinic();
   }
 
-  pickCategory(c: CategoryMeta): void {
-    if (this.category()?.key !== c.key) this.reason.set(null);
-    this.category.set(c);
-    setTimeout(() => this.next(), 180);
+  toggleCategory(c: CategoryMeta): void {
+    this.category.set(this.category()?.key === c.key ? null : c);
   }
 
   pickReason(r: string): void {
     this.reason.set(r);
-  }
-
-  onRange(v: unknown): void {
-    this.severity.set(typeof v === 'number' ? v : Number(v) || 0);
-  }
-
-  next(): void {
-    if (!this.canContinue()) return;
-    if (this.isLast()) {
-      void this.send();
-      return;
-    }
-    this.direction.set('fwd');
-    this.stepIndex.update((i) => i + 1);
+    setTimeout(() => this.step.set(2), 150);
   }
 
   back(): void {
-    if (this.created()) {
-      this.nav.navigateBack('/tabs/consultas');
-      return;
-    }
-    if (this.stepIndex() === 0) {
-      this.nav.back();
-      return;
-    }
-    this.direction.set('back');
-    this.stepIndex.update((i) => i - 1);
+    if (this.step() === 2) this.step.set(1);
+    else this.nav.back();
   }
 
   close(): void {
@@ -157,22 +84,15 @@ export class InquiryNewPage {
   async send(): Promise<void> {
     const c = this.category();
     const r = this.reason();
-    if (!c || !r || this.sending()) return;
+    if (!c || !r || !this.canSend() || this.sending()) return;
     this.sending.set(true);
-    const isSymptom = c.key === 'symptom';
+    const sev = this.isSymptom() ? this.severity() : undefined;
     const text =
-      this.message().trim() ||
-      (isSymptom ? `${r} · intensidad ${this.severity()}/10` : `${c.title}: ${r}`);
+      this.message().trim() || (sev !== undefined ? `${r} · intensidad ${sev}/10` : `${c.title}: ${r}`);
     try {
-      const inq = await this.store.createInquiry({
-        category: c.key,
-        reason: r,
-        severity: isSymptom ? this.severity() : undefined,
-        text,
-      });
-      this.created.set(inq);
+      this.created.set(await this.store.createInquiry({ category: c.key, reason: r, severity: sev, text }));
     } catch {
-      await this.ui.error('No hemos podido enviar tu consulta. Inténtalo de nuevo.');
+      await this.ui.error('No se ha podido enviar. Inténtalo otra vez.');
     } finally {
       this.sending.set(false);
     }

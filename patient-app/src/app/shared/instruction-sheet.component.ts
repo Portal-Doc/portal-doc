@@ -28,7 +28,7 @@ import { Instruction } from '../core/models';
         </div>
         <div class="pd-note pd-note--clinic">
           <ion-icon name="chatbubble-ellipses"></ion-icon>
-          <span>¿Algo no te queda claro? Puedes preguntarnos desde <strong>Consultas</strong> y te responderemos por aquí.</span>
+          <span>¿Alguna duda? Pregúntanos en <strong>Consultas</strong>.</span>
         </div>
         <ion-button class="pd-btn" expand="block" (click)="close()">Entendido</ion-button>
       </div>

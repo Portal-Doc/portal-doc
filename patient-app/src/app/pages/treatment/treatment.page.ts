@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import {
   IonButtons,
   IonContent,
@@ -14,8 +15,8 @@ import {
   RefresherCustomEvent,
 } from '@ionic/angular/standalone';
 import { DOCUMENT_KIND, DOCUMENT_STATUS, INSTRUCTION_CATEGORY, instructionPreview, instructionTitle } from '../../core/catalog';
-import { daysFromToday, longDate, monthShort, relativeDay, shortDate, time, weekdayShort } from '../../core/format';
-import { Instruction, JourneyStage, PatientDocument, PendingAction } from '../../core/models';
+import { shortDate, time, weekdayShort } from '../../core/format';
+import { Instruction, PatientDocument, PendingAction } from '../../core/models';
 import { PatientStore } from '../../core/store.service';
 import { AvatarButtonComponent } from '../../shared/avatar-button.component';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
@@ -23,7 +24,10 @@ import { ErrorStateComponent } from '../../shared/error-state.component';
 import { InstructionOpener } from '../../shared/instruction-opener.service';
 import { UiService } from '../../shared/ui.service';
 
-type Tab = 'stages' | 'instructions' | 'documents' | 'appointments';
+type Tab = 'stages' | 'instructions' | 'documents';
+
+/** Valores de `?ver=` para abrir directamente un segmento (p. ej. desde Inicio). */
+const TAB_PARAM: Record<string, Tab> = { etapas: 'stages', indicaciones: 'instructions', documentos: 'documents' };
 
 @Component({
   selector: 'pd-treatment',
@@ -61,20 +65,10 @@ export class TreatmentPage {
     return { c, offset: c * (1 - p / 100) };
   });
 
-  readonly instructionGroups = computed(() => {
-    const list = this.store.journey()?.instructions ?? [];
-    const groups = new Map<Instruction['category'], Instruction[]>();
-    for (const i of list) {
-      if (!groups.has(i.category)) groups.set(i.category, []);
-      groups.get(i.category)!.push(i);
-    }
-    return [...groups.entries()]
-      .map(([key, items]) => ({
-        key,
-        meta: INSTRUCTION_CATEGORY[key] ?? INSTRUCTION_CATEGORY.general,
-        items: items.sort((a, b) => Number(!!a.readAt) - Number(!!b.readAt)),
-      }))
-      .sort((a, b) => a.meta.order - b.meta.order);
+  /** Indicaciones en una sola lista: primero las importantes sin leer, luego el resto sin leer, luego las leídas. */
+  readonly instructions = computed(() => {
+    const rank = (i: Instruction) => (i.readAt ? 2 : i.important ? 0 : 1);
+    return [...(this.store.journey()?.instructions ?? [])].sort((a, b) => rank(a) - rank(b));
   });
 
   readonly pendingDocs = computed(() =>
@@ -88,22 +82,19 @@ export class TreatmentPage {
     const now = Date.now() - 3_600_000;
     return this.store.sortedAppointments().filter((a) => new Date(a.date).getTime() >= now);
   });
-  readonly pastAppts = computed(() => {
-    const now = Date.now() - 3_600_000;
-    return this.store
-      .sortedAppointments()
-      .filter((a) => new Date(a.date).getTime() < now)
-      .reverse();
-  });
 
   readonly insTitle = instructionTitle;
   readonly insPreview = instructionPreview;
+  readonly insCat = (i: Instruction) => INSTRUCTION_CATEGORY[i.category] ?? INSTRUCTION_CATEGORY.general;
   readonly kind = DOCUMENT_KIND;
   readonly docStatus = DOCUMENT_STATUS;
-  readonly f = { shortDate, longDate, time, monthShort, weekdayShort, relativeDay };
+  readonly f = { shortDate, time, weekdayShort };
 
-  dayNum(d: string): number {
-    return new Date(d).getDate();
+  constructor() {
+    inject(ActivatedRoute).queryParamMap.subscribe((q) => {
+      const t = TAB_PARAM[q.get('ver') ?? ''];
+      if (t) this.tab.set(t);
+    });
   }
 
   onSegment(value: unknown): void {
@@ -124,32 +115,18 @@ export class TreatmentPage {
     this.store.load(true).catch(() => undefined);
   }
 
-  stageDates(s: JourneyStage): string {
-    if (s.status === 'done' && s.completedAt) {
-      return s.startedAt
-        ? `${shortDate(s.startedAt)} – ${shortDate(s.completedAt)}`
-        : `Completada el ${shortDate(s.completedAt)}`;
-    }
-    if (s.status === 'current' && s.startedAt) {
-      const days = Math.max(0, -daysFromToday(s.startedAt));
-      return `Desde el ${shortDate(s.startedAt)} · ${days === 0 ? 'hoy' : days === 1 ? 'hace 1 día' : `hace ${days} días`}`;
-    }
-    return '';
-  }
-
   duration(days: number): string {
-    if (!days) return 'Un día';
-    if (days === 1) return '1 día aprox.';
-    if (days < 14) return `${days} días aprox.`;
-    if (days < 60) return `${Math.round(days / 7)} semanas aprox.`;
-    return `${Math.round(days / 30)} meses aprox.`;
+    if (days <= 1) return 'Un día';
+    if (days < 14) return `Unos ${days} días`;
+    if (days < 60) return `Unas ${Math.round(days / 7)} semanas`;
+    return `Unos ${Math.round(days / 30)} meses`;
   }
 
   async toggle(a: PendingAction): Promise<void> {
     try {
       await this.store.toggleAction(a.id, !a.done);
     } catch {
-      await this.ui.error('No hemos podido guardar el cambio. Inténtalo de nuevo.');
+      await this.ui.error('No se ha podido guardar. Inténtalo otra vez.');
     }
   }
 
@@ -160,16 +137,14 @@ export class TreatmentPage {
   async openDoc(d: PatientDocument): Promise<void> {
     if (d.status === 'pending') {
       await this.ui.toast(
-        d.kind === 'consent'
-          ? 'Podrás firmarlo en tu próxima visita o en recepción'
-          : 'Puedes entregarlo en recepción o enviarlo desde Consultas',
+        d.kind === 'consent' ? 'Puedes firmarlo en recepción' : 'Puedes entregarlo en recepción o desde Consultas',
         'information-circle',
         3200,
       );
     } else if (d.status === 'available') {
-      await this.ui.toast('La descarga de documentos estará disponible muy pronto', 'cloud-download');
+      await this.ui.toast('Pronto podrás descargarlo aquí', 'cloud-download');
     } else {
-      await this.ui.toast('La clínica ya ha recibido este documento', 'checkmark-circle');
+      await this.ui.toast('La clínica ya lo tiene', 'checkmark-circle');
     }
   }
 }

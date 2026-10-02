@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import {
   IonButtons,
@@ -13,7 +12,6 @@ import {
   RefresherCustomEvent,
 } from '@ionic/angular/standalone';
 import { INQUIRY_STATUS, categoryMeta } from '../../core/catalog';
-import { timeAgo } from '../../core/format';
 import { Inquiry } from '../../core/models';
 import { PatientStore } from '../../core/store.service';
 import { AvatarButtonComponent } from '../../shared/avatar-button.component';
@@ -24,7 +22,6 @@ import { UiService } from '../../shared/ui.service';
 @Component({
   selector: 'pd-inquiries',
   imports: [
-    NgTemplateOutlet,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -45,11 +42,12 @@ export class InquiriesPage {
   private nav = inject(NavController);
   private ui = inject(UiService);
 
-  readonly active = computed(() => this.store.inquiries().filter((i) => i.status !== 'closed'));
-  readonly closed = computed(() => this.store.inquiries().filter((i) => i.status === 'closed'));
-  readonly statusMeta = INQUIRY_STATUS;
+  /** Una sola lista: primero las respondidas, luego las enviadas y al final las cerradas. */
+  readonly sorted = computed(() => {
+    const rank = { answered: 0, open: 1, closed: 2 } as const;
+    return [...this.store.inquiries()].sort((a, b) => rank[a.status] - rank[b.status]);
+  });
   readonly cat = categoryMeta;
-  readonly ago = timeAgo;
 
   ionViewWillEnter(): void {
     this.store.loadInquiries().catch(() => undefined);
@@ -73,15 +71,10 @@ export class InquiriesPage {
     return INQUIRY_STATUS[i.status] ?? INQUIRY_STATUS.open;
   }
 
-  last(i: Inquiry) {
-    return i.messages[i.messages.length - 1];
-  }
-
   preview(i: Inquiry): string {
-    const m = this.last(i);
-    if (!m) return 'Sin mensajes';
-    const who = m.from === 'clinic' ? (this.store.professional(m.authorId)?.name ?? 'Clínica') : 'Tú';
-    return `${who}: ${m.text}`;
+    const m = i.messages[i.messages.length - 1];
+    if (!m) return '';
+    return `${m.from === 'clinic' ? 'Clínica' : 'Tú'}: ${m.text}`;
   }
 
   open(i: Inquiry): void {

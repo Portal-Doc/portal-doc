@@ -186,7 +186,7 @@ export interface CheckIn {
   patientId: string;
   date: ISODate;
   pain: number; // 0..10
-  wellbeing: number; // 1..5
+  wellbeing?: number; // 1..5 (opcional: la app del paciente ya no lo pide)
   symptoms: string[]; // ["Inflamación", "Sangrado leve"]
   note?: string;
   flagged: boolean; // calculado (dolor >= 7 o síntoma de alarma)
@@ -230,7 +230,7 @@ export interface ReplyDto {
 }
 export interface CreateCheckInDto {
   pain: number;
-  wellbeing: number;
+  wellbeing?: number;
   symptoms: string[];
   note?: string;
 }

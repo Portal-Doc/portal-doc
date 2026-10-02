@@ -4,7 +4,7 @@ import { fmtDate, fmtNumber, fmtTime, timeAgo } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
 import { LineChartComponent, LineSeries } from '../../shared/charts/line-chart.component';
 
-/** Seguimiento post-tratamiento: dolor y bienestar como gráficos pequeños con el mismo eje X (nunca doble eje). */
+/** Seguimiento post-tratamiento: dolor (y bienestar, si hay datos antiguos) como gráficos pequeños con el mismo eje X (nunca doble eje). */
 @Component({
   selector: 'pd-detail-followup',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,13 +14,15 @@ import { LineChartComponent, LineSeries } from '../../shared/charts/line-chart.c
       <div class="empty">
         <div class="empty-icon"><pd-icon name="activity" [size]="22" /></div>
         <h3>Sin registros de seguimiento</h3>
-        <p>Cuando {{ patientName() }} complete su diario (dolor, bienestar y síntomas) verás aquí su evolución.</p>
+        <p>Cuando {{ patientName() }} complete su diario (dolor y síntomas) verás aquí su evolución.</p>
       </div>
     } @else {
       <div class="stats">
         <div class="stat"><span class="s-label">Último dolor</span><span class="s-val" [class.bad]="last()!.pain >= 7">{{ last()!.pain }}<small>/10</small></span><span class="s-sub">{{ timeAgo(last()!.date) }}</span></div>
         <div class="stat"><span class="s-label">Dolor medio · 7 días</span><span class="s-val">{{ avgPain() }}<small>/10</small></span><span class="s-sub">{{ trendText() }}</span></div>
-        <div class="stat"><span class="s-label">Bienestar actual</span><span class="s-val">{{ last()!.wellbeing }}<small>/5</small></span><span class="s-sub">{{ wellText(last()!.wellbeing) }}</span></div>
+        @if (lastWell(); as w) {
+          <div class="stat"><span class="s-label">Bienestar actual</span><span class="s-val">{{ w.wellbeing }}<small>/5</small></span><span class="s-sub">{{ wellText(w.wellbeing!) }}</span></div>
+        }
         <div class="stat" [class.alert]="flagged().length"><span class="s-label">Registros con alarma</span><span class="s-val">{{ flagged().length }}</span><span class="s-sub">de {{ checkins().length }} registros</span></div>
       </div>
 
@@ -32,10 +34,12 @@ import { LineChartComponent, LineSeries } from '../../shared/charts/line-chart.c
           </div>
           <pd-line-chart [labels]="labels()" [series]="pain()" [min]="0" [max]="10" [tickCount]="5" [height]="190" [flags]="flags()" [tipNote]="note" ariaLabel="Evolución del dolor" />
         </div>
-        <div class="chart-card">
-          <div class="c-head"><h3>Bienestar</h3><span class="subtle small">Escala 1–5</span></div>
-          <pd-line-chart [labels]="labels()" [series]="wellbeing()" [min]="1" [max]="5" [tickCount]="4" [height]="150" ariaLabel="Evolución del bienestar" />
-        </div>
+        @if (withWell().length > 1) {
+          <div class="chart-card">
+            <div class="c-head"><h3>Bienestar</h3><span class="subtle small">Escala 1–5 · solo registros antiguos que lo incluían</span></div>
+            <pd-line-chart [labels]="wellLabels()" [series]="wellbeing()" [min]="1" [max]="5" [tickCount]="4" [height]="150" ariaLabel="Evolución del bienestar" />
+          </div>
+        }
       </div>
 
       <div class="log-head">
@@ -47,13 +51,13 @@ import { LineChartComponent, LineSeries } from '../../shared/charts/line-chart.c
       </div>
       <div class="table-wrap log">
         <table class="table">
-          <thead><tr><th>Fecha</th><th class="right">Dolor</th><th class="right">Bienestar</th><th>Síntomas</th><th>Nota</th></tr></thead>
+          <thead><tr><th>Fecha</th><th class="right">Dolor</th>@if (withWell().length) { <th class="right">Bienestar</th> }<th>Síntomas</th><th>Nota</th></tr></thead>
           <tbody>
             @for (c of rows(); track c.id) {
               <tr [class.flag]="c.flagged">
                 <td class="nowrap">@if (c.flagged) { <pd-icon name="triangle-alert" [size]="13" class="fl-ic" /> } {{ fmtDate(c.date) }} · {{ fmtTime(c.date) }}</td>
                 <td class="right"><span class="pain" [class.bad]="c.pain >= 7">{{ c.pain }}</span></td>
-                <td class="right">{{ c.wellbeing }}/5</td>
+                @if (withWell().length) { <td class="right">{{ c.wellbeing ? c.wellbeing + '/5' : '—' }}</td> }
                 <td class="sym">@for (s of c.symptoms; track s) { <span class="chip sm outline">{{ s }}</span> } @empty { <span class="subtle">—</span> }</td>
                 <td class="note">{{ c.note || '—' }}</td>
               </tr>
@@ -64,7 +68,7 @@ import { LineChartComponent, LineSeries } from '../../shared/charts/line-chart.c
     }
   `,
   styles: `
-    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
     .stat { border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
     .stat.alert { border-color: #FECACA; background: #FFFBFB; }
     .s-label { font-size: 12px; color: var(--text-2); }
@@ -86,7 +90,6 @@ import { LineChartComponent, LineSeries } from '../../shared/charts/line-chart.c
     .pain.bad { color: var(--danger-text); }
     .sym { display: flex; gap: 4px; flex-wrap: wrap; }
     .note { color: var(--text-2); max-width: 280px; white-space: normal; }
-    @media (max-width: 900px) { .stats { grid-template-columns: 1fr 1fr; } }
   `,
 })
 export class DetailFollowupComponent {
@@ -103,7 +106,11 @@ export class DetailFollowupComponent {
   readonly labels = computed(() => this.sorted().map((c) => fmtDate(c.date)));
   readonly flags = computed(() => this.sorted().map((c) => c.flagged));
   readonly pain = computed<LineSeries[]>(() => [{ name: 'Dolor', color: '#0D9488', values: this.sorted().map((c) => c.pain) }]);
-  readonly wellbeing = computed<LineSeries[]>(() => [{ name: 'Bienestar', color: '#0D9488', values: this.sorted().map((c) => c.wellbeing) }]);
+  /** El bienestar es opcional (la app del paciente ya no lo pide): solo se pinta con los registros que lo traen. */
+  readonly withWell = computed(() => this.sorted().filter((c) => c.wellbeing != null));
+  readonly lastWell = computed(() => (this.last()?.wellbeing != null ? this.last() : null));
+  readonly wellLabels = computed(() => this.withWell().map((c) => fmtDate(c.date)));
+  readonly wellbeing = computed<LineSeries[]>(() => [{ name: 'Bienestar', color: '#0D9488', values: this.withWell().map((c) => c.wellbeing!) }]);
   readonly rows = computed(() => [...(this.onlyFlagged() ? this.flagged() : this.sorted())].reverse());
 
   private lastWeek = computed(() => {

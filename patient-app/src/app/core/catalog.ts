@@ -103,7 +103,7 @@ export const categoryMeta = (key: InquiryCategory): CategoryMeta =>
   INQUIRY_CATEGORIES.find((c) => c.key === key) ?? INQUIRY_CATEGORIES[5];
 
 export const INQUIRY_STATUS: Record<Inquiry['status'], { label: string; tone: string; icon: string }> = {
-  open: { label: 'Abierta', tone: 'patient', icon: 'time' },
+  open: { label: 'Enviada', tone: 'patient', icon: 'time' },
   answered: { label: 'Respondida', tone: 'clinic', icon: 'chatbubble' },
   closed: { label: 'Cerrada', tone: 'muted', icon: 'checkmark-done' },
 };
@@ -156,23 +156,11 @@ export function painMeta(v: number): { label: string; color: string; soft: strin
   return { label: 'Muy intenso', color: '#DC2626', soft: '#FEE2E2' };
 }
 
-export const WELLBEING = [
-  { value: 1, label: 'Muy mal' },
-  { value: 2, label: 'Mal' },
-  { value: 3, label: 'Regular' },
-  { value: 4, label: 'Bien' },
-  { value: 5, label: 'Muy bien' },
-];
-
-export function wellbeingColor(v: number): string {
-  return ['#DC2626', '#EA580C', '#F59E0B', '#65A30D', '#16A34A'][Math.max(0, Math.min(4, v - 1))];
-}
-
-/** Título limpio de una indicación: si la clínica no puso título (viene truncado del cuerpo), usa el cuerpo. */
+/** Título limpio de una indicación: si el cuerpo empieza repitiendo el título (o es un título truncado), usa el cuerpo. */
 export function instructionTitle(i: Instruction): string {
   const t = i.title.trim();
-  if (t.endsWith('…') && i.body.startsWith(t.slice(0, -1).trim())) return i.body.trim();
-  return t;
+  const head = t.replace(/…$/, '').trim();
+  return head && i.body.trim().startsWith(head) ? i.body.trim() : t;
 }
 
 /** Vista previa del cuerpo, vacía si repite el título. */

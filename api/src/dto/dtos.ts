@@ -34,7 +34,7 @@ export class UpdateInquiryBody {
 
 export class CreateCheckInBody {
   @ApiProperty({ minimum: 0, maximum: 10 }) @IsInt() @Min(0) @Max(10) pain!: number;
-  @ApiProperty({ minimum: 1, maximum: 5 }) @IsInt() @Min(1) @Max(5) wellbeing!: number;
+  @ApiPropertyOptional({ minimum: 1, maximum: 5 }) @IsOptional() @IsInt() @Min(1) @Max(5) wellbeing?: number;
   @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(12) @IsString({ each: true }) symptoms!: string[];
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) note?: string;
 }

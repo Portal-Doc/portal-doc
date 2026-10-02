@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { ApiService } from './api.service';
+import { isToday } from './format';
 import {
   Appointment,
   CheckIn,
@@ -59,6 +60,12 @@ export class PatientStore {
   readonly nextAppointment = computed<Appointment | null>(() => {
     const now = Date.now() - 60 * 60 * 1000;
     return this.sortedAppointments().find((a) => new Date(a.date).getTime() >= now) ?? null;
+  });
+  /** Último registro del diario hecho hoy (o null). */
+  readonly todayCheckin = computed<CheckIn | null>(() => {
+    const list = this.checkins();
+    for (let i = list.length - 1; i >= 0; i--) if (isToday(list[i].date)) return list[i];
+    return null;
   });
   readonly answeredInquiries = computed(
     () => this.inquiries().filter((i) => i.status === 'answered').length,

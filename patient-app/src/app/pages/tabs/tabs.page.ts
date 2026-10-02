@@ -26,10 +26,6 @@ import { PatientStore } from '../../core/store.service';
             <ion-badge color="primary">{{ store.answeredInquiries() }}</ion-badge>
           }
         </ion-tab-button>
-        <ion-tab-button tab="diario">
-          <ion-icon name="heart"></ion-icon>
-          <ion-label>Diario</ion-label>
-        </ion-tab-button>
       </ion-tab-bar>
     </ion-tabs>
   `,
@@ -43,5 +39,6 @@ export class TabsPage implements OnInit {
   ngOnInit(): void {
     this.store.load().catch(() => undefined);
     this.store.loadInquiries().catch(() => undefined);
+    this.store.loadCheckins().catch(() => undefined);
   }
 }

@@ -1,177 +1,91 @@
 <ion-header class="pd-header" [translucent]="true">
   <ion-toolbar>
-    <ion-title>Diario</ion-title>
-    <ion-buttons slot="end"><pd-avatar-button /></ion-buttons>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/inicio" text="Inicio"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Mi diario</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Diario</ion-title>
-    </ion-toolbar>
-  </ion-header>
-
   <ion-refresher slot="fixed" (ionRefresh)="refresh($any($event))">
     <ion-refresher-content refreshingSpinner="crescent"></ion-refresher-content>
   </ion-refresher>
 
-  <div class="pd-page">
-    <!-- Tranquilizador -->
-    <section class="calm pd-enter">
-      <span class="calm-icon"><ion-icon name="sparkles"></ion-icon></span>
-      <div>
-        <span class="calm-eyebrow">{{ reassurance().eyebrow }}</span>
-        <strong>{{ reassurance().title }}</strong>
-        @if (reassurance().body) {
-          <p>{{ reassurance().body }}</p>
-        }
-        @if (reassurance().source) {
-          <small>Según las indicaciones de tu equipo médico</small>
-        }
-      </div>
-    </section>
-
+  <div class="pd-page top">
     @if (store.checkinsState() === 'error') {
       <pd-error-state (retry)="retry()" />
     } @else {
-      <!-- ============ CHECK-IN ============ -->
+      <!-- ============ REGISTRO ============ -->
       @if (showForm()) {
-        <section class="pd-card checkin pd-enter" style="--i: 1">
+        <section class="pd-card checkin pd-enter">
           <div class="ci-head">
-            <div>
-              <span class="pd-eyebrow">{{ todayEntry() ? 'Nuevo registro' : 'Registro de hoy' }}</span>
-              <h2>¿Cómo te encuentras?</h2>
-            </div>
+            <h2>¿Cuánto te duele hoy?</h2>
             @if (adding()) {
               <button type="button" class="pd-link" (click)="adding.set(false)">Cancelar</button>
             }
           </div>
 
-          <!-- Dolor -->
-          <div class="block">
-            <div class="block-head">
-              <span class="block-title">Dolor</span>
-              <span class="pain-val" [style.color]="painInfo().color" [style.background]="painInfo().soft">
-                {{ pain() }}/10 · {{ painInfo().label }}
-              </span>
-            </div>
-            <ion-range
-              class="pd-range pain-range"
-              [style.--pain]="painInfo().color"
-              [min]="0"
-              [max]="10"
-              [step]="1"
-              [snaps]="true"
-              [ticks]="true"
-              [value]="pain()"
-              (ionInput)="onPain($event.detail.value)"
-              aria-label="Dolor de 0 a 10"
-            ></ion-range>
-            <div class="scale"><span>Sin dolor</span><span>El peor imaginable</span></div>
-          </div>
+          <pd-pain-slider [value]="pain()" (valueChange)="pain.set($event)" label="Dolor" />
 
-          <!-- Bienestar -->
-          <div class="block">
-            <div class="block-head">
-              <span class="block-title">Estado general</span>
-              @if (wellbeing(); as w) {
-                <span class="wb-val" [style.color]="wbColor(w)">{{ wbLabel(w) }}</span>
-              }
-            </div>
-            <div class="faces" role="radiogroup" aria-label="Estado general">
-              @for (w of wellbeingList; track w.value) {
-                <button
-                  type="button"
-                  class="face"
-                  role="radio"
-                  [attr.aria-checked]="wellbeing() === w.value"
-                  [attr.aria-label]="w.label"
-                  [class.face--on]="wellbeing() === w.value"
-                  [class.face--dim]="wellbeing() !== null && wellbeing() !== w.value"
-                  (click)="wellbeing.set(w.value)"
-                >
-                  <pd-face [mood]="wbMood(w.value)" [color]="wbColor(w.value)" [fill]="wellbeing() === w.value ? '#fff' : '#F4F7F6'" [size]="46" />
-                  <small>{{ w.label }}</small>
-                </button>
-              }
-            </div>
-          </div>
+          <ion-textarea
+            class="pd-textarea"
+            [autoGrow]="true"
+            [rows]="2"
+            [maxlength]="400"
+            placeholder="¿Quieres añadir algo? (opcional)"
+            [ngModel]="note()"
+            (ngModelChange)="note.set($event ?? '')"
+          ></ion-textarea>
 
-          <!-- Síntomas -->
-          <div class="block">
-            <div class="block-head">
-              <span class="block-title">¿Notas algo de esto?</span>
-              <span class="pd-muted pd-small">Opcional</span>
-            </div>
-            <div class="sym">
-              @for (s of symptomsList; track s) {
-                <button type="button" class="sym-chip" [class.sym-chip--on]="symptoms().includes(s)" (click)="toggleSymptom(s)">
-                  @if (symptoms().includes(s)) {
-                    <ion-icon name="checkmark"></ion-icon>
-                  }
-                  {{ s }}
-                </button>
+          <!-- Síntomas: plegado por defecto (sirven para las alertas) -->
+          <div class="more" [class.more--open]="moreOpen()">
+            <button type="button" class="more-head" (click)="moreOpen.set(!moreOpen())" [attr.aria-expanded]="moreOpen()">
+              <span>¿Notas algo más?</span>
+              @if (symptoms().length) {
+                <span class="pd-chip pd-chip--sm pd-chip--clinic">{{ symptoms().length }}</span>
               }
-            </div>
-          </div>
-
-          <!-- Nota -->
-          <div class="block">
-            <ion-textarea
-              class="pd-textarea"
-             
-              [autoGrow]="true"
-              [rows]="2"
-              [maxlength]="400"
-              placeholder="¿Quieres añadir algo? (opcional)"
-              [ngModel]="note()"
-              (ngModelChange)="note.set($event ?? '')"
-            ></ion-textarea>
+              <ion-icon name="chevron-forward"></ion-icon>
+            </button>
+            @if (moreOpen()) {
+              <div class="sym">
+                @for (s of symptomsList; track s) {
+                  <button type="button" class="sym-chip" [class.sym-chip--on]="symptoms().includes(s)" (click)="toggleSymptom(s)" [attr.aria-pressed]="symptoms().includes(s)">
+                    @if (symptoms().includes(s)) {
+                      <ion-icon name="checkmark"></ion-icon>
+                    }
+                    {{ s }}
+                  </button>
+                }
+              </div>
+            }
           </div>
 
           @if (pain() >= 7) {
             <div class="pd-note pd-note--danger alert">
               <ion-icon name="warning"></ion-icon>
-              <span>Con un dolor tan intenso, avisaremos a tu equipo médico al guardar. Si es una urgencia, llama al <strong>112</strong>@if (store.clinic(); as c) { o a la clínica (<strong>{{ c.phone }}</strong>)}.</span>
+              <span>Avisaremos a tu equipo médico. Si es urgente, llama al <strong>112</strong>@if (store.clinic(); as c) { o al <strong>{{ c.phone }}</strong>}.</span>
             </div>
           }
 
-          <ion-button class="pd-btn" expand="block" [disabled]="wellbeing() === null || saving()" (click)="save()">
+          <ion-button class="pd-btn save" expand="block" [disabled]="saving()" (click)="save()">
             @if (saving()) {
               <ion-spinner name="crescent"></ion-spinner>
             } @else {
-              Guardar registro
+              Guardar
             }
           </ion-button>
-          @if (wellbeing() === null) {
-            <p class="need pd-muted">Elige cómo te encuentras para guardar</p>
-          }
         </section>
       } @else {
-        @let t = todayEntry()!;
-        <section class="pd-card done pd-enter" style="--i: 1">
+        @let t = store.todayCheckin()!;
+        <section class="pd-card done pd-enter">
           <div class="done-top">
             <span class="pd-icon" [class.pd-icon--none]="!t.flagged" [class.pd-icon--danger]="t.flagged">
               <ion-icon [name]="t.flagged ? 'alert-circle' : 'checkmark-circle'"></ion-icon>
             </span>
             <div>
-              <strong>Registro de hoy completado</strong>
-              <small class="pd-muted">A las {{ f.time(t.date) }} · ¡Gracias! Tu equipo lo verá.</small>
-            </div>
-          </div>
-          <div class="done-stats">
-            <div>
-              <span class="ds-num" [style.color]="painMeta(t.pain).color">{{ t.pain }}<small>/10</small></span>
-              <span class="ds-lab">Dolor</span>
-            </div>
-            <div>
-              <pd-face [mood]="wbMood(t.wellbeing)" [color]="wbColor(t.wellbeing)" [fill]="'#F4F7F6'" [size]="36" />
-              <span class="ds-lab">{{ wbLabel(t.wellbeing) }}</span>
-            </div>
-            <div>
-              <span class="ds-num">{{ t.symptoms.length }}</span>
-              <span class="ds-lab">{{ t.symptoms.length === 1 ? 'Síntoma' : 'Síntomas' }}</span>
+              <strong>Hoy: dolor {{ t.pain }}/10</strong>
+              <small class="pd-muted">Apuntado a las {{ f.time(t.date) }}. ¡Gracias!</small>
             </div>
           </div>
           @if (t.flagged) {
@@ -182,91 +96,58 @@
           }
           <ion-button class="pd-btn pd-btn-soft" expand="block" fill="solid" (click)="adding.set(true)">
             <ion-icon slot="start" name="create"></ion-icon>
-            Añadir otro registro
+            Apuntar otra vez
           </ion-button>
         </section>
       }
 
       <!-- ============ EVOLUCIÓN ============ -->
-      <section class="pd-section pd-enter" style="--i: 2">
+      <section class="pd-section pd-enter" style="--i: 1">
         <div class="pd-section-head">
           <h2>Tu evolución</h2>
-          @if (stats(); as st) {
-            <span class="pd-muted pd-small">Últimos {{ recent().length }} registros</span>
+          @switch (trend()) {
+            @case ('down') {
+              <span class="trend trend--down"><ion-icon name="trending-down"></ion-icon> Mejorando</span>
+            }
+            @case ('up') {
+              <span class="trend trend--up"><ion-icon name="trending-up"></ion-icon> Aumenta</span>
+            }
+            @case ('flat') {
+              <span class="trend trend--flat"><ion-icon name="remove"></ion-icon> Estable</span>
+            }
           }
         </div>
 
         @if (store.checkinsState() === 'loading' && !store.checkins().length) {
-          <div class="pd-skel" style="height: 260px; border-radius: 24px"></div>
+          <div class="pd-skel" style="height: 230px; border-radius: 24px"></div>
         } @else if (!store.checkins().length) {
           <div class="pd-card">
-            <pd-empty-state icon="analytics" title="Aún no hay registros" message="Cuando registres cómo te encuentras, aquí verás la evolución de tu dolor día a día." />
+            <pd-empty-state icon="analytics" title="Aún no hay registros" message="Aquí verás cómo evoluciona tu dolor." />
           </div>
         } @else {
           <div class="pd-card evo">
-            @if (stats(); as st) {
-              <div class="kpis">
-                <div class="kpi">
-                  <span class="kpi-lab">Dolor medio</span>
-                  <span class="kpi-num">{{ st.avg }}<small>/10</small></span>
-                </div>
-                <div class="kpi">
-                  <span class="kpi-lab">Tendencia</span>
-                  <span class="trend trend--{{ st.trend }}">
-                    @switch (st.trend) {
-                      @case ('down') {
-                        <ion-icon name="trending-down"></ion-icon> Mejorando
-                      }
-                      @case ('up') {
-                        <ion-icon name="trending-up"></ion-icon> Aumenta
-                      }
-                      @default {
-                        <ion-icon name="remove"></ion-icon> Estable
-                      }
-                    }
-                  </span>
-                </div>
-                <div class="kpi">
-                  <span class="kpi-lab">Registros</span>
-                  <span class="kpi-num">{{ st.count }}</span>
-                </div>
-              </div>
-            }
             <pd-pain-chart [data]="recent()" />
-            <p class="chart-cap">Nivel de dolor (0-10). Toca un punto para ver el detalle.</p>
           </div>
         }
       </section>
 
-      <!-- ============ HISTORIAL ============ -->
+      <!-- ============ REGISTROS ============ -->
       @if (history().length) {
-        <section class="pd-section pd-enter" style="--i: 3">
+        <section class="pd-section pd-enter" style="--i: 2">
           <div class="pd-section-head"><h2>Registros</h2></div>
           <div class="pd-card hist">
             @for (c of history(); track c.id) {
               <div class="pd-row rec">
                 <span class="rec-pain" [style.background]="painMeta(c.pain).soft" [style.color]="painMeta(c.pain).color">{{ c.pain }}</span>
                 <div class="pd-row__body">
-                  <div class="rec-top">
-                    <span class="pd-row__title rec-date">{{ dayLabel(c.date) }}</span>
-                    <span class="rec-time">{{ f.time(c.date) }}</span>
-                  </div>
-                  <div class="rec-meta">
-                    <pd-face [mood]="wbMood(c.wellbeing)" [color]="wbColor(c.wellbeing)" [fill]="'#F4F7F6'" [size]="18" />
-                    <span>{{ wbLabel(c.wellbeing) }}</span>
+                  <span class="pd-row__title rec-date">
+                    {{ dayLabel(c.date) }} <span class="rec-time">{{ f.time(c.date) }}</span>
                     @if (c.flagged) {
-                      <span class="pd-chip pd-chip--sm pd-chip--danger"><ion-icon name="notifications"></ion-icon>Aviso a la clínica</span>
+                      <ion-icon class="rec-flag" name="notifications" aria-label="Aviso a la clínica"></ion-icon>
                     }
-                  </div>
-                  @if (c.symptoms.length) {
-                    <div class="rec-sym">
-                      @for (s of c.symptoms; track s) {
-                        <span class="pd-chip pd-chip--sm pd-chip--muted">{{ s }}</span>
-                      }
-                    </div>
-                  }
-                  @if (c.note) {
-                    <p class="rec-note">“{{ c.note }}”</p>
+                  </span>
+                  @if (c.symptoms.length || c.note) {
+                    <span class="pd-row__meta rec-meta">{{ c.symptoms.join(', ') }}@if (c.symptoms.length && c.note) { · }@if (c.note) {“{{ c.note }}”}</span>
                   }
                 </div>
               </div>
