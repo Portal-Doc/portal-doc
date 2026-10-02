@@ -4,7 +4,7 @@ import { createDemo } from './lib.mjs';
 const OUT = process.env.OUT_DIR ?? '/home/rafa/projects/portal-doc-videos';
 const BASE = process.env.PATIENT_URL ?? 'http://localhost:8100';
 
-const d = await createDemo({ name: 'paciente', outDir: OUT, captionStyle: 'side' });
+const d = await createDemo({ name: 'paciente-movil', outDir: OUT, captionStyle: 'side' });
 const { page } = d;
 // Ionic mantiene en el DOM las páginas anteriores: trabajamos solo con lo visible
 const vis = (loc) => loc.filter({ visible: true }).first();

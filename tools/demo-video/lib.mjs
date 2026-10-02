@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const W = 1920;
 const H = 1080;
@@ -163,7 +163,10 @@ export async function createDemo({ name, outDir, captionStyle = 'bottom' }) {
       writeFileSync(list, rows.join('\n') + '\n');
       const ass = join(tmp, 'subs.ass');
       writeFileSync(ass, buildAss(cues, captionStyle, title));
-      writeFileSync(outFile.replace(/\.mp4$/, '.srt'), buildSrt(cues));
+      // el .srt va aparte (subtitulos/) para que el reproductor no lo cargue encima de los subtítulos incrustados
+      const srtDir = join(dirname(outFile), 'subtitulos');
+      mkdirSync(srtDir, { recursive: true });
+      writeFileSync(join(srtDir, `${name}.srt`), buildSrt(cues));
       execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-vf', `fps=30,scale=${W}:${H}:flags=lanczos,format=yuv420p,ass=${ass}`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', outFile]);
       rmSync(tmp, { recursive: true, force: true });
       console.log(`✔ ${outFile} (${(total / 1000).toFixed(0)} s, ${frames.length} fotogramas, ${cues.length} subtítulos)`);

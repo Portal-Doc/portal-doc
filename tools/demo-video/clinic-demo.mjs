@@ -4,7 +4,7 @@ import { createDemo } from './lib.mjs';
 const OUT = process.env.OUT_DIR ?? '/home/rafa/projects/portal-doc-videos';
 const BASE = process.env.CLINIC_URL ?? 'http://localhost:4200';
 
-const d = await createDemo({ name: 'clinica', outDir: OUT, captionStyle: 'bottom' });
+const d = await createDemo({ name: 'clinica-pc', outDir: OUT, captionStyle: 'bottom' });
 const { page } = d;
 
 /** Localiza un input/textarea por su valor actual (los formularios Angular no lo reflejan en atributos) */
