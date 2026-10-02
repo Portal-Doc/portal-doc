@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-  IonBackButton,
   IonButton,
   IonButtons,
   IonContent,
@@ -18,6 +17,7 @@ import {
 import { SYMPTOMS, painMeta } from '../../core/catalog';
 import { daysFromToday, shortDate, time, weekdayShort } from '../../core/format';
 import { CheckIn } from '../../core/models';
+import { AvatarButtonComponent } from '../../shared/avatar-button.component';
 import { PatientStore } from '../../core/store.service';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { ErrorStateComponent } from '../../shared/error-state.component';
@@ -33,7 +33,7 @@ import { UiService } from '../../shared/ui.service';
     IonToolbar,
     IonTitle,
     IonButtons,
-    IonBackButton,
+    AvatarButtonComponent,
     IonButton,
     IonContent,
     IonIcon,

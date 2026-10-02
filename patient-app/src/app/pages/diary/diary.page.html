@@ -1,13 +1,17 @@
 <ion-header class="pd-header" [translucent]="true">
   <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/inicio" text="Inicio"></ion-back-button>
-    </ion-buttons>
     <ion-title>Mi diario</ion-title>
+    <ion-buttons slot="end"><pd-avatar-button /></ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Mi diario</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
   <ion-refresher slot="fixed" (ionRefresh)="refresh($any($event))">
     <ion-refresher-content refreshingSpinner="crescent"></ion-refresher-content>
   </ion-refresher>

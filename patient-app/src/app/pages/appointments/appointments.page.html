@@ -1,0 +1,61 @@
+<ion-header class="pd-header" [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Mis citas</ion-title>
+    <ion-buttons slot="end"><pd-avatar-button /></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Mis citas</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($any($event))">
+    <ion-refresher-content refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="pd-page">
+    @if (store.state() === 'error') {
+      <pd-error-state (retry)="retry()" />
+    } @else {
+      <h2 class="sec">Próximas</h2>
+      @for (a of upcoming(); track a.id; let i = $index) {
+        <section class="pd-card appt pd-enter" [class.appt--next]="i === 0" [style.--i]="i">
+          <div class="date-tile">
+            <span class="dt-month">{{ f.monthShort(a.date) }}</span>
+            <span class="dt-day">{{ dayNum(a.date) }}</span>
+            <span class="dt-week">{{ f.weekdayShort(a.date) }}</span>
+          </div>
+          <div class="appt-body">
+            <span class="appt-eyebrow">{{ f.relativeDay(a.date) }}</span>
+            <strong>{{ f.time(a.date) }} · {{ a.title }}</strong>
+            @if (who(a)) {
+              <span class="appt-line"><ion-icon name="medkit"></ion-icon>{{ who(a) }}</span>
+            }
+            <span class="appt-line"><ion-icon name="location-outline"></ion-icon>{{ a.location }}</span>
+            @if (a.preparation) {
+              <span class="appt-line appt-prep"><ion-icon name="clipboard"></ion-icon>{{ a.preparation }}</span>
+            }
+          </div>
+        </section>
+      } @empty {
+        <pd-empty-state icon="calendar" tone="none" title="No tienes citas programadas" message="Cuando la clínica te dé cita, aparecerá aquí." />
+      }
+
+      @if (past().length) {
+        <h2 class="sec">Anteriores</h2>
+        <section class="pd-card past">
+          @for (a of past(); track a.id) {
+            <div class="past-row">
+              <span class="past-date">{{ f.shortDate(a.date) }}</span>
+              <span class="past-title">{{ a.title }}</span>
+              <ion-icon name="checkmark-circle"></ion-icon>
+            </div>
+          }
+        </section>
+      }
+    }
+  </div>
+</ion-content>

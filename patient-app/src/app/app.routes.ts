@@ -27,7 +27,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/inquiries/inquiries.page').then((m) => m.InquiriesPage),
       },
-      { path: 'diario', redirectTo: '/diario' },
+      {
+        path: 'citas',
+        loadComponent: () =>
+          import('./pages/appointments/appointments.page').then((m) => m.AppointmentsPage),
+      },
+      {
+        path: 'diario',
+        loadComponent: () => import('./pages/diary/diary.page').then((m) => m.DiaryPage),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
     ],
   },
@@ -43,11 +51,8 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/inquiry-detail/inquiry-detail.page').then((m) => m.InquiryDetailPage),
   },
-  {
-    path: 'diario',
-    canActivate: [authGuard],
-    loadComponent: () => import('./pages/diary/diary.page').then((m) => m.DiaryPage),
-  },
+  { path: 'diario', redirectTo: 'tabs/diario' },
+  { path: 'citas', redirectTo: 'tabs/citas' },
   {
     path: 'perfil',
     canActivate: [authGuard],

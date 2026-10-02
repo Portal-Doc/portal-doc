@@ -17,7 +17,11 @@ import { PatientStore } from '../../core/store.service';
         </ion-tab-button>
         <ion-tab-button tab="tratamiento">
           <ion-icon name="pulse"></ion-icon>
-          <ion-label>Mi tratamiento</ion-label>
+          <ion-label>Tratamiento</ion-label>
+        </ion-tab-button>
+        <ion-tab-button tab="citas">
+          <ion-icon name="calendar"></ion-icon>
+          <ion-label>Citas</ion-label>
         </ion-tab-button>
         <ion-tab-button tab="consultas">
           <ion-icon name="chatbubbles"></ion-icon>
@@ -25,6 +29,10 @@ import { PatientStore } from '../../core/store.service';
           @if (store.answeredInquiries()) {
             <ion-badge color="primary">{{ store.answeredInquiries() }}</ion-badge>
           }
+        </ion-tab-button>
+        <ion-tab-button tab="diario">
+          <ion-icon name="heart"></ion-icon>
+          <ion-label>Diario</ion-label>
         </ion-tab-button>
       </ion-tab-bar>
     </ion-tabs>
