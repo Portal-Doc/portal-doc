@@ -11,6 +11,8 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: true,
+    // Android 15 dibuja la app bajo las barras del sistema: Capacitor deja márgenes para que no se solapen
+    adjustMarginsForEdgeToEdge: 'force',
   },
   plugins: {
     SplashScreen: {
@@ -21,7 +23,7 @@ const config: CapacitorConfig = {
       androidScaleType: 'CENTER_CROP',
     },
     StatusBar: {
-      style: 'DARK',
+      style: 'LIGHT', // iconos oscuros sobre fondo claro
       backgroundColor: '#F4F7F6',
       overlaysWebView: false,
     },

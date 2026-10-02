@@ -516,7 +516,8 @@ ion-tab-bar {
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   padding-top: 4px;
-  height: calc(58px + var(--ion-safe-area-bottom, 0px));
+  /* Ionic ya suma el área segura inferior como padding (box-sizing: content-box): no duplicarla */
+  height: 56px;
 }
 
 ion-tab-button {
