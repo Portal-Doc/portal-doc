@@ -1,7 +1,7 @@
 // Demo guiada · Vista profesional (PC) — http://localhost:4200
 import { createDemo } from './lib.mjs';
 
-const OUT = process.env.OUT_DIR ?? '/home/rafa/projects/portal-doc-videos';
+const OUT = process.env.OUT_DIR ?? '/home/rafa/projects/portal-doc/videos';
 const BASE = process.env.CLINIC_URL ?? 'http://localhost:4200';
 
 const d = await createDemo({ name: 'clinica-pc', outDir: OUT, captionStyle: 'bottom' });
@@ -12,129 +12,95 @@ async function fieldByValue(prefix, tag = 'input') {
   const idx = await page.locator(tag).evaluateAll((els, p) => els.findIndex((e) => e.value?.startsWith(p)), prefix);
   return page.locator(tag).nth(Math.max(idx, 0));
 }
-const btn = (t) => page.locator('button').filter({ hasText: t }).first();
+const btn = (t) => page.locator('button').filter({ hasText: t }).filter({ visible: true }).first();
+const link = (t) => page.locator('a').filter({ hasText: t }).filter({ visible: true }).first();
 const nav = (name) => page.locator('aside a, nav a').filter({ hasText: name }).first();
 
 // ------------------------------------------------------------------ 1. acceso
 await page.goto(BASE + '/login');
 await page.waitForLoadState('networkidle');
 await d.moveTo(900, 500, 1);
-await d.say('Portal Doc · Vista profesional para la clínica.\nEl médico y el equipo trabajan desde el ordenador.', 3600);
-await d.say('Entramos como la Dra. Elena López, implantóloga de la Clínica Mediterránea.', 1200);
-await d.tryClick(btn(/Acceso\s+demo/), { pause: 600 });
-await d.click(page.getByRole('button', { name: 'Entrar' }), { pause: 2200 });
+await d.say('Portal Doc · Vista para la clínica.\nEl médico y el equipo trabajan desde el ordenador.', 3600);
+await d.say('Entramos como la Dra. Elena López, de la Clínica Mediterránea.', 1000);
+await d.tryClick(btn(/Acceso\s*demo/), { pause: 600 });
+await d.click(btn(/^\s*Entrar/), { pause: 2200 });
 
-// ------------------------------------------------------------------ 2. panel
-await d.say('El panel resume el día: pacientes activos, consultas abiertas y tiempo medio de respuesta.', 1500);
-await d.point(page.getByText('Pacientes activos'), { pause: 700 });
-await d.point(page.getByText('Consultas abiertas'), { pause: 700 });
-await d.point(page.getByText('Tiempo de respuesta'), { pause: 900 });
-await d.say('Y el impacto del portal: llamadas a recepción evitadas y horas administrativas ahorradas.', 1200);
-await d.point(page.getByText('Llamadas evitadas'), { pause: 900 });
-await d.point(page.getByText('Horas ahorradas'), { pause: 1200 });
-await d.say('«Requieren atención» destaca lo urgente: síntomas de intensidad alta o alertas del diario del paciente.', 1200);
-await d.point(page.getByText('Antonio Navarro Gil').first(), { pause: 1200 });
-await d.point(page.getByText('Carmen Fernández Vidal').first(), { pause: 1400 });
-await d.say('A la derecha, las próximas citas, y abajo la actividad en directo de los pacientes.', 1000);
-await d.point(page.getByText('Próximas citas'), { pause: 900 });
-await d.scroll(520, { x: 900, y: 650 });
-await d.wait(1200);
-await d.say('El pipeline muestra en qué etapa del tratamiento está cada paciente.', 1000);
-await d.scroll(700, { x: 900, y: 650 });
-await d.wait(800);
-const journeySelect = page.locator('select').first();
-if (await journeySelect.count()) {
-  await d.say('Podemos cambiar de tratamiento: implante dental, artroscopia de rodilla u ortodoncia invisible.', 800);
-  await d.point(journeySelect, { pause: 400 });
-  await journeySelect.selectOption({ index: 1 }).catch(() => {});
-  await d.wait(1800);
-  await journeySelect.selectOption({ index: 0 }).catch(() => {});
-  await d.wait(1200);
-}
+// ------------------------------------------------------------------ 2. hoy
+await d.say('«Hoy» muestra solo lo que necesita atención: sin curva de aprendizaje.', 1400);
+await d.say('Tres indicadores: consultas por responder, pacientes que esperan a la clínica y citas próximas.', 600);
+await d.point(page.getByText('Consultas por responder').first(), { pause: 900 });
+await d.point(page.getByText('Esperan a la clínica').first(), { pause: 900 });
+await d.point(page.getByText('Citas próximas').first(), { pause: 1200 });
+await d.say('Debajo, «Requieren atención»: síntomas urgentes y pacientes esperando, cada uno con su acción.', 900);
+await d.point(page.getByText('Antonio Navarro Gil').first(), { pause: 900 });
+await d.point(link(/^\s*Responder\s*$/), { pause: 1100 });
+await d.point(link(/Actualizar estado/), { pause: 1300 });
+await d.say('Y a la derecha, las próximas citas de la semana.', 2200);
 
 // ------------------------------------------------------------------ 3. pacientes
-await d.say('En Pacientes está el listado completo, con su etapa, quién tiene que actuar y la próxima cita.', 600);
-await d.click(nav('Pacientes'), { pause: 2200 });
-await d.say('Filtramos por quién tiene «la pelota»: la clínica, el paciente o nadie.', 600);
-await d.tryClick(btn(/^\s*Clínica\s+\d+/), { pause: 1600 });
-await d.tryClick(btn(/^\s*Paciente\s+\d+/), { pause: 1600 });
-await d.tryClick(btn(/^\s*Todos\s+\d+/), { pause: 1000 });
-await d.say('Los días en etapa se resaltan cuando superan lo habitual: así se detectan los cuellos de botella.', 2400);
-await d.say('Abrimos la ficha de María García, en la etapa de diagnóstico de su implante.', 600);
+await d.say('En «Pacientes», cada paciente con su tratamiento, su etapa, a quién le toca y su próxima cita.', 600);
+await d.click(nav('Pacientes'), { pause: 2400 });
+await d.say('Un filtro basta para ver a quién está esperando la clínica.', 400);
+await d.tryClick(btn(/Le toca a la clínica/), { pause: 2000 });
+await d.tryClick(btn(/Requieren atención/), { pause: 1800 });
+await d.tryClick(btn(/^\s*Todos/), { pause: 1000 });
+await d.say('Abrimos la ficha de María García: implante dental, en la etapa de diagnóstico.', 500);
 await d.click(page.getByText('María García Sánchez').first(), { pause: 2200 });
 
-// ------------------------------------------------------------------ 4. ficha del paciente
-await d.say('Arriba, el journey completo: las etapas hechas, la actual y las siguientes.', 900);
-await d.point(page.getByText('Diagnóstico').first(), { pause: 1200 });
-await d.point(btn('Avanzar etapa'), { pause: 1500 });
-await d.say('Con «Avanzar etapa» el paciente recibe automáticamente el nuevo estado y sus instrucciones.', 2000);
-await d.say('Aquí la clínica redacta lo que el paciente verá en su móvil: qué está pasando y qué viene después.', 900);
-await d.point(page.getByText('Estado visible para el paciente'), { pause: 900 });
-await d.say('A la derecha, la vista previa en directo de la app del paciente.', 1500);
-await d.point(page.getByText('Vista del paciente'), { pause: 1200 });
-await d.say('Si cambiamos el próximo paso, la vista previa se actualiza al instante.', 400);
+// ------------------------------------------------------------------ 4. ficha
+await d.say('Arriba, su tratamiento por etapas. Con «Avanzar etapa» el paciente recibe el nuevo estado al momento.', 700);
+await d.point(page.getByText('Diagnóstico').first(), { pause: 1100 });
+await d.point(btn(/Avanzar etapa/), { pause: 1700 });
+await d.say('«¿Qué ve el paciente?»: solo tres cosas. Qué está pasando, el próximo paso y a quién le toca.', 900);
+await d.point(page.getByText('¿Qué ve el paciente?').first(), { pause: 1000 });
+await d.say('A la derecha, la vista previa exacta de su móvil. Si cambiamos el próximo paso, se actualiza al instante.', 400);
 await d.type(await fieldByValue('Recibirás'), ' Te avisaremos por aquí.', { delay: 60, end: true });
+await d.wait(1300);
+await d.say('Si le toca al paciente, su app se lo dice claramente.', 400);
+await d.tryClick(btn(/^\s*Paciente\s*$/), { pause: 2200 });
+await d.tryClick(btn(/^\s*Clínica\s*$/), { pause: 1300 });
+await d.say('Con «Publicar» le llegaría al momento. Para la demo, lo dejamos como estaba.', 400);
+await d.type(await fieldByValue('Recibirás'), '', { delay: 0 });
+await page.keyboard.press('End');
+for (let i = 0; i < ' Te avisaremos por aquí.'.length; i++) await page.keyboard.press('Backspace');
 await d.wait(1200);
-await d.say('También indicamos quién tiene que actuar. Si le toca al paciente, su app se lo dice claramente.', 500);
-await d.tryClick(btn(/El paciente\s*Tiene tareas/), { pause: 2200 });
-await d.tryClick(btn(/La clínica\s*Estamos/), { pause: 1400 });
-await d.say('Para la demo descartamos los cambios; con «Publicar» llegarían al paciente al momento.', 400);
-await d.tryClick(btn('Descartar'), { pause: 1400 });
 
-await d.say('Debajo tenemos todo el seguimiento: tareas del paciente y de la clínica…', 400);
-await d.click(btn(/^\s*Tareas/), { pause: 1600 });
-await d.say('…instrucciones enviadas, con su estado de lectura…', 300);
-await d.click(btn(/^\s*Instrucciones/), { pause: 1800 });
-await d.say('…documentos, como el informe del TAC o los consentimientos…', 300);
-await d.click(btn(/^\s*Documentos/), { pause: 1800 });
-await d.say('…y las citas programadas.', 300);
-await d.click(btn(/^\s*Citas/), { pause: 1800 });
-await d.say('En Seguimiento vemos la evolución del dolor y del bienestar que registra el paciente en su diario.', 300);
-await d.click(btn(/^\s*Seguimiento/), { pause: 1200 });
-await d.scroll(450, { x: 900, y: 650 });
-await d.wait(2400);
-await d.say('Y en Consultas, el historial de dudas de esta paciente.', 300);
-await d.click(page.locator('main button, section button').filter({ hasText: /^\s*Consultas/ }).last(), { pause: 2400 });
+await d.say('Debajo, todo su seguimiento en cuatro pestañas: sus consultas…', 300);
+await d.click(btn(/^\s*Consultas\s*$/), { pause: 1700 });
+await d.say('…tareas e indicaciones…', 300);
+await d.click(btn(/^\s*Tareas e indicaciones/), { pause: 1700 });
+await d.say('…el diario de dolor que registra el paciente desde casa…', 300);
+await d.click(btn(/^\s*Seguimiento/), { pause: 2200 });
+await d.say('…y sus citas y documentos.', 300);
+await d.click(btn(/^\s*Citas y documentos/), { pause: 2000 });
 
-// ------------------------------------------------------------------ 5. bandeja de consultas
-await d.say('La bandeja de Consultas sustituye a las llamadas y WhatsApps: todo ordenado y priorizado.', 600);
-await d.click(nav('Consultas'), { pause: 2000 });
-await d.say('Las consultas llegan estructuradas: categoría, motivo e intensidad del síntoma.', 600);
-await d.tryClick(btn(/^\s*Urgentes/), { pause: 1400 });
-await d.click(btn(/Antonio\s+Navarro\s+Gil/), { pause: 1800 });
-await d.say('A la derecha, el hilo con el contexto: tratamiento, etapa y lo que ha registrado el paciente.', 2400);
-await d.say('Respondemos con un clic gracias a las respuestas rápidas…', 400);
-await d.tryClick(btn('Venir a revisión'), { pause: 1500 });
-await d.say('…y la respuesta llega al paciente en su app.', 300);
-await d.tryClick(page.locator('button').filter({ hasText: /^\s*Responder\s*$/ }).first(), { pause: 2000 });
+// ------------------------------------------------------------------ 5. consultas
+await d.say('«Consultas» sustituye a las llamadas y los WhatsApps: llegan ordenadas y las urgentes, arriba.', 600);
+await d.click(nav('Consultas'), { pause: 2200 });
+await d.click(btn(/Antonio Navarro Gil/), { pause: 1600 });
+await d.say('Cada consulta llega con su contexto: motivo, intensidad del síntoma y etapa del tratamiento.', 2200);
+await d.say('Se responde con un clic gracias a las respuestas rápidas.', 400);
+await d.tryClick(btn(/Venir a revisión/), { pause: 1500 });
+await d.tryClick(btn(/^\s*Responder\s*$/), { pause: 2000 });
+await d.say('Y la respuesta llega al paciente en su app.', 1600);
 
-// ------------------------------------------------------------------ 6. journeys
-await d.say('En Journeys la clínica diseña sus tratamientos como plantillas reutilizables.', 600);
-await d.click(nav('Journeys'), { pause: 2000 });
+// ------------------------------------------------------------------ 6. gestión
+await d.say('En «Tratamientos», la clínica define una vez cada recorrido: etapas, duración y lo que verá el paciente.', 600);
+await d.click(nav('Tratamientos'), { pause: 2200 });
 await d.click(page.locator('a').filter({ hasText: 'Implante dental' }).first(), { pause: 2000 });
-await d.say('Cada etapa define lo que verá el paciente: descripción, duración orientativa, mensaje e instrucciones.', 1200);
-await d.scroll(600, { x: 900, y: 600 });
-await d.wait(1500);
-await d.scroll(600, { x: 900, y: 600 });
-await d.say('Se pueden reordenar, añadir o quitar etapas. Los cambios aplican a los pacientes nuevos.', 2600);
-
-// ------------------------------------------------------------------ 7. analytics
-await d.say('Analytics muestra los puntos de fricción del proceso.', 600);
-await d.click(nav('Analytics'), { pause: 2200 });
-await d.say('Cómo las consultas pasan del teléfono al portal semana a semana…', 2400);
-await d.scroll(550, { x: 900, y: 600 });
-await d.say('…y en qué etapas se concentran las dudas, con recomendaciones para reducirlas.', 2800);
-await d.scroll(600, { x: 900, y: 600 });
-await d.say('También la duración real frente a la prevista: aquí se ve dónde se atasca el proceso.', 2600);
-await d.scroll(700, { x: 900, y: 600 });
+await d.scroll(500, { x: 900, y: 600 });
 await d.wait(1600);
+await d.say('Y «Informes» mide el impacto: llamadas evitadas, tiempo de respuesta y dónde se atascan los pacientes.', 600);
+await d.click(nav('Informes'), { pause: 2400 });
+await d.scroll(550, { x: 900, y: 600 });
+await d.wait(2000);
 
-// ------------------------------------------------------------------ 8. alta de paciente
-await d.say('Dar de alta a un paciente lleva segundos: datos básicos, tratamiento y profesional.', 400);
-await d.click(btn('Nuevo paciente'), { pause: 2600 });
+// ------------------------------------------------------------------ 7. alta y cierre
+await d.say('Dar de alta a un paciente lleva segundos: nombre, contacto y tratamiento.', 400);
+await d.click(btn(/Nuevo paciente/), { pause: 2600 });
 await page.keyboard.press('Escape');
-await d.wait(800);
-await d.click(nav('Panel'), { pause: 1200 });
+await d.wait(700);
+await d.click(nav('Hoy'), { pause: 1200 });
 await d.say('Portal Doc: menos incertidumbre para el paciente y menos trabajo administrativo para la clínica.', 3800);
 
 await d.finish(`${OUT}/portal-doc-demo-clinica-pc.mp4`, 'PORTAL DOC · DEMO CLÍNICA (PC)');

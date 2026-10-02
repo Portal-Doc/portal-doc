@@ -1,7 +1,7 @@
 // Utilidades para grabar demos guiadas con Playwright + subtítulos ASS quemados con ffmpeg.
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const W = 1920;
@@ -32,7 +32,22 @@ const CURSOR_SCRIPT = `
 `;
 
 export async function createDemo({ name, outDir, captionStyle = 'bottom' }) {
-  const tmp = join(process.env.TMP_DIR ?? outDir, `.tmp-${name}`);
+  /** Idioma de los subtítulos (CAPTION_LANG=de, en…). La app se graba igual; solo cambia el texto de los rótulos. */
+  const lang = (process.env.CAPTION_LANG ?? 'es').toLowerCase();
+  const suffix = lang === 'es' ? '' : `-${lang}`;
+  let dict = {};
+  if (lang !== 'es') {
+    const dictFile = new URL(`./captions/${lang}.json`, import.meta.url);
+    if (!existsSync(dictFile)) throw new Error(`No existe el diccionario de subtítulos captions/${lang}.json`);
+    dict = JSON.parse(readFileSync(dictFile, 'utf8'));
+  }
+  const translate = (text) => {
+    if (lang === 'es') return text;
+    if (dict[text]) return dict[text];
+    console.warn(`[${name}] sin traducción ${lang}: ${JSON.stringify(text)}`);
+    return text;
+  };
+  const tmp = join(process.env.TMP_DIR ?? outDir, `.tmp-${name}${suffix}`);
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
 
@@ -69,7 +84,7 @@ export async function createDemo({ name, outDir, captionStyle = 'bottom' }) {
     async say(text, hold = 2600) {
       const t = now();
       if (cues.length && cues[cues.length - 1].end == null) cues[cues.length - 1].end = t;
-      cues.push({ start: t, end: null, text });
+      cues.push({ start: t, end: null, text: translate(text) });
       await wait(hold);
     },
     endCaption() {
@@ -146,6 +161,7 @@ export async function createDemo({ name, outDir, captionStyle = 'bottom' }) {
       await wait(500);
     },
     async finish(outFile, title) {
+      if (suffix) outFile = outFile.replace(/\.mp4$/, `${suffix}.mp4`);
       demo.endCaption();
       await wait(600);
       await cdp.send('Page.stopScreencast').catch(() => {});
@@ -166,7 +182,7 @@ export async function createDemo({ name, outDir, captionStyle = 'bottom' }) {
       // el .srt va aparte (subtitulos/) para que el reproductor no lo cargue encima de los subtítulos incrustados
       const srtDir = join(dirname(outFile), 'subtitulos');
       mkdirSync(srtDir, { recursive: true });
-      writeFileSync(join(srtDir, `${name}.srt`), buildSrt(cues));
+      writeFileSync(join(srtDir, `${name}${suffix}.srt`), buildSrt(cues));
       execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-vf', `fps=30,scale=${W}:${H}:flags=lanczos,format=yuv420p,ass=${ass}`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', outFile]);
       rmSync(tmp, { recursive: true, force: true });
       console.log(`✔ ${outFile} (${(total / 1000).toFixed(0)} s, ${frames.length} fotogramas, ${cues.length} subtítulos)`);

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Portal Doc · Dossier comercial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #0B2230; --ink-2: #12313F; --teal: #0F766E; --teal-2: #115E59; --accent: #14B8A6;
+    --mint: #CCFBF1; --mint-2: #F0FDFA; --bg: #F4F7F6; --line: #E3EAE8; --muted: #5B6B73;
+    --amber: #F59E0B; --amber-bg: #FEF3C7; --green: #16A34A; --green-bg: #DCFCE7; --red: #DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #fff; }
+  body { font-family: Inter, 'Helvetica Neue', Arial, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1, h2, h3, .display { font-family: 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -0.02em; }
+
+  .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; padding: 18mm 17mm 16mm; background: #fff; }
+  .page:last-child { page-break-after: auto; }
+  .page.soft { background: var(--bg); }
+  .page.dark { background: radial-gradient(120% 80% at 85% 0%, #134E4A 0%, var(--ink) 55%, #071821 100%); color: #fff; }
+
+  /* cabecera y pie de página interior */
+  .top { display: flex; justify-content: space-between; align-items: center; font-size: 8pt; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-weight: 600; margin-bottom: 9mm; }
+  .top .brand { display: flex; align-items: center; gap: 6px; color: var(--ink); letter-spacing: 0; text-transform: none; font-family: 'Plus Jakarta Sans'; font-weight: 700; font-size: 10pt; }
+  .foot { position: absolute; left: 17mm; right: 17mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 7.5pt; color: #94A3A8; }
+  .dark .foot, .dark .top { color: rgba(255,255,255,.55); }
+  .dark .top .brand { color: #fff; }
+
+  .logo { width: 22px; height: 22px; flex: none; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 8pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--teal); background: var(--mint-2); border: 1px solid var(--mint); padding: 4px 10px; border-radius: 99px; }
+  .dark .eyebrow { color: #5EEAD4; background: rgba(20,184,166,.12); border-color: rgba(94,234,212,.3); }
+  h2 { font-size: 25pt; line-height: 1.12; font-weight: 800; margin: 4mm 0 3mm; }
+  h2 em { font-style: normal; color: var(--teal); }
+  .dark h2 em { color: #5EEAD4; }
+  .lead { font-size: 12pt; color: var(--muted); max-width: 150mm; }
+  .dark .lead { color: rgba(255,255,255,.72); }
+  h3 { font-size: 13pt; font-weight: 700; margin-bottom: 1.5mm; }
+  p { margin-bottom: 2mm; }
+  .muted { color: var(--muted); }
+  .small { font-size: 9pt; }
+
+  /* maquetas */
+  .phone { position: relative; width: 62mm; aspect-ratio: 390 / 844; border-radius: 9mm; background: #0B1418; padding: 2.2mm; box-shadow: 0 18px 40px -12px rgba(11,34,48,.45), 0 0 0 .4mm #2A3B42 inset; flex: none; }
+  .phone .scr { width: 100%; height: 100%; background: #fff; border-radius: 7mm; overflow: hidden; padding-top: 6.5mm; }
+  .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .phone::after { content: ''; position: absolute; top: 3.6mm; left: 50%; transform: translateX(-50%); width: 17mm; height: 4.6mm; border-radius: 3mm; background: #0B1418; }
+  .phone.sm { width: 50mm; border-radius: 7.5mm; padding: 1.8mm; }
+  .phone.sm .scr { border-radius: 6mm; padding-top: 5.2mm; }
+  .phone.sm::after { width: 14mm; height: 3.8mm; top: 3mm; }
+  .browser { border-radius: 3mm; overflow: hidden; background: #fff; box-shadow: 0 20px 45px -18px rgba(11,34,48,.4), 0 0 0 .3mm var(--line); }
+  .browser .bar { height: 6.5mm; background: #EEF2F1; display: flex; align-items: center; gap: 1.6mm; padding: 0 3mm; border-bottom: .3mm solid var(--line); }
+  .browser .bar i { width: 2.2mm; height: 2.2mm; border-radius: 50%; background: #CBD5D3; display: block; }
+  .browser .bar span { margin-left: 3mm; font-size: 6.5pt; color: var(--muted); background: #fff; border-radius: 99px; padding: .4mm 4mm; }
+  .browser img { width: 100%; display: block; }
+  .crop { overflow: hidden; }
+  .crop img { display: block; width: 100%; }
+
+  /* elementos */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+  .card { background: #fff; border: .3mm solid var(--line); border-radius: 4mm; padding: 5mm; }
+  .soft .card { box-shadow: 0 6px 18px -10px rgba(11,34,48,.18); }
+  .dark .card { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+  .ico { width: 9mm; height: 9mm; border-radius: 2.6mm; background: var(--mint-2); color: var(--teal); display: grid; place-items: center; margin-bottom: 3mm; }
+  .ico svg { width: 5mm; height: 5mm; }
+  .dark .ico { background: rgba(20,184,166,.15); color: #5EEAD4; }
+  ul.check { list-style: none; }
+  ul.check li { position: relative; padding-left: 6mm; margin-bottom: 2mm; }
+  ul.check li::before { content: ''; position: absolute; left: 0; top: 1.3mm; width: 3.4mm; height: 3.4mm; border-radius: 50%; background: var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 2.2mm no-repeat; }
+  .dark ul.check li::before { background-color: rgba(94,234,212,.2); }
+  .feature { display: flex; gap: 3.5mm; margin-bottom: 4.5mm; }
+  .feature .n { flex: none; width: 7mm; height: 7mm; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; font-size: 9pt; display: grid; place-items: center; font-family: 'Plus Jakarta Sans'; }
+  .feature h3 { font-size: 11.5pt; margin-bottom: .8mm; }
+  .feature p { color: var(--muted); font-size: 9.6pt; margin: 0; }
+  .chip { display: inline-flex; align-items: center; gap: 1.5mm; font-size: 8pt; font-weight: 600; padding: .8mm 2.6mm; border-radius: 99px; }
+  .chip.t { background: var(--mint); color: var(--teal-2); }
+  .chip.a { background: var(--amber-bg); color: #92400E; }
+  .chip.g { background: var(--green-bg); color: #166534; }
+  .quote { font-family: 'Plus Jakarta Sans'; font-weight: 600; font-size: 12.5pt; line-height: 1.35; padding: 3.2mm 4.5mm; border-radius: 4mm 4mm 4mm 1mm; background: #fff; border: .3mm solid var(--line); box-shadow: 0 6px 16px -10px rgba(11,34,48,.25); display: inline-block; }
+  .caption { font-size: 8.3pt; color: var(--muted); margin-top: 2.5mm; line-height: 1.45; }
+  .caption b { color: var(--ink); font-weight: 600; }
+  .divider { height: .3mm; background: var(--line); margin: 6mm 0; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ 1. PORTADA -->
+<section class="page dark" style="padding-top: 22mm;">
+  <div style="display:flex; align-items:center; gap:10px; margin-bottom: 16mm;">
+    <svg class="logo" style="width:34px;height:34px" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#14B8A6"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#0B2230"/></svg>
+    <span class="display" style="font-size:17pt;font-weight:800">Portal Doc</span>
+  </div>
+  <span class="eyebrow">Dossier para clínicas</span>
+  <h1 style="font-size: 33pt; line-height: 1.06; font-weight: 800; margin: 5mm 0 5mm; max-width: 170mm;">La capa de experiencia que acompaña al paciente durante <span style="color:#5EEAD4">todo su tratamiento.</span></h1>
+  <p class="lead" style="font-size: 12pt; max-width: 150mm;">Tu clínica conoce perfectamente el proceso. El paciente, no. Portal Doc le dice en todo momento qué está pasando, cuál es el siguiente paso y si tiene que hacer algo, y libera a tu equipo de llamadas y mensajes repetitivos.</p>
+
+  <div style="position:absolute; left: 17mm; right: -30mm; bottom: 20mm; height: 112mm;">
+    <div class="browser" style="position:absolute; left: 0; top: 0; width: 165mm;">
+      <div class="bar"><i></i><i></i><i></i><span>Portal Doc · Panel de la clínica</span></div>
+      <img src="img/clinica-ficha.jpg" alt="">
+    </div>
+    <div class="phone" style="position:absolute; left: 130mm; top: 4mm; width: 50mm;"><div class="scr"><img src="img/paciente-inicio.png" alt=""></div></div>
+  </div>
+  <div class="foot"><span>App para pacientes (iOS y Android) · Panel web para la clínica</span><span>2026</span></div>
+</section>
+
+<!-- ============================================================ 2. EL PROBLEMA -->
+<section class="page soft">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>01 · El problema</span></div>
+  <span class="eyebrow">El problema</span>
+  <h2>La clínica conoce el proceso.<br><em>El paciente vive en la incertidumbre.</em></h2>
+  <p class="lead">Durante un tratamiento, el paciente pasa por consultas, pruebas, diagnósticos, presupuestos y revisiones. Desde fuera, todo eso es una caja negra, y las dudas acaban convertidas en llamadas a recepción y en WhatsApps.</p>
+
+  <div style="position: relative; height: 92mm; margin: 9mm 0 6mm;">
+    <div class="quote" style="position:absolute; left: 0; top: 0;">«¿Qué está pasando ahora?»</div>
+    <div class="quote" style="position:absolute; left: 70mm; top: 6mm;">«¿Cuál es el siguiente paso?»</div>
+    <div class="quote" style="position:absolute; left: 18mm; top: 23mm;">«¿Cuándo me toca?»</div>
+    <div class="quote" style="position:absolute; left: 84mm; top: 29mm;">«¿Esto que siento es normal?»</div>
+    <div class="quote" style="position:absolute; left: 4mm; top: 47mm;">«¿Tengo que hacer algo?»</div>
+    <div class="quote" style="position:absolute; left: 62mm; top: 54mm;">«¿Por qué todavía no me han llamado?»</div>
+    <div class="quote" style="position:absolute; left: 22mm; top: 73mm;">«¿Qué pasa después de esta consulta?»</div>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></div><h3>Llamadas repetitivas</h3><p class="muted small">Recepción responde una y otra vez a las mismas preguntas de estado, citas y plazos.</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>WhatsApps sin orden</h3><p class="muted small">«Hola, quería preguntar una cosa…»: mensajes sin contexto, sin prioridad y repartidos en móviles personales.</p></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div><h3>Seguimiento manual</h3><p class="muted small">Excel, papel y memoria del equipo para saber en qué punto está cada paciente.</p></div>
+  </div>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>2</span></div>
+</section>
+
+<!-- ============================================================ 3. LA SOLUCIÓN -->
+<section class="page">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>02 · La solución</span></div>
+  <span class="eyebrow">La solución</span>
+  <h2>Un tratamiento estructurado,<br><em>visible para el paciente.</em></h2>
+  <p class="lead">Portal Doc convierte cada tratamiento en un recorrido claro por etapas. La clínica lo actualiza en segundos desde el ordenador y el paciente lo sigue desde su móvil.</p>
+
+  <div class="grid2" style="margin-top: 9mm; align-items: stretch;">
+    <div class="card" style="background: var(--mint-2); border-color: var(--mint);">
+      <span class="chip t">Para el paciente · Móvil</span>
+      <h3 style="margin-top:3mm">App iOS y Android</h3>
+      <ul class="check small" style="margin-top:3mm">
+        <li>Qué está pasando ahora y cuál es el siguiente paso</li>
+        <li>Si tiene que hacer algo… o si no necesita hacer nada</li>
+        <li>Próxima cita, indicaciones y documentos</li>
+        <li>Consultas guiadas a la clínica, sin llamadas</li>
+        <li>Diario de seguimiento después del tratamiento</li>
+      </ul>
+    </div>
+    <div class="card" style="background: var(--ink); color: #fff; border-color: var(--ink);">
+      <span class="chip" style="background: rgba(94,234,212,.15); color:#5EEAD4">Para la clínica · PC</span>
+      <h3 style="margin-top:3mm">Panel web profesional</h3>
+      <ul class="check small" style="margin-top:3mm; color: rgba(255,255,255,.85)">
+        <li>Lo que requiere atención hoy, de un vistazo</li>
+        <li>Actualizar el estado del paciente en un clic</li>
+        <li>Bandeja de consultas priorizada por urgencia</li>
+        <li>Tratamientos como plantillas reutilizables</li>
+        <li>Informes de dónde se atascan los pacientes</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin: 11mm 0 5mm; font-size: 14pt;">Cómo funciona</h3>
+  <div class="grid3">
+    <div><div class="feature"><span class="n">1</span><div><h3>La clínica define el tratamiento</h3><p>Etapas, duración orientativa, mensajes e indicaciones. Una vez, como plantilla.</p></div></div></div>
+    <div><div class="feature"><span class="n">2</span><div><h3>Actualiza el estado</h3><p>«Avanzar etapa» o un cambio de mensaje. El paciente lo recibe al momento.</p></div></div></div>
+    <div><div class="feature"><span class="n">3</span><div><h3>El paciente está informado</h3><p>Sabe qué pasa y qué viene. Si tiene dudas, consulta de forma guiada.</p></div></div></div>
+  </div>
+
+  <div style="margin-top: 7mm; display:flex; gap: 2.5mm; align-items:center; flex-wrap: wrap; font-size: 9pt;">
+    <span class="muted">Ejemplo de recorrido:</span>
+    <span class="chip g">Consulta</span>›<span class="chip g">Pruebas</span>›<span class="chip t">Diagnóstico</span>›<span class="chip" style="background:#EEF2F1">Presupuesto</span>›<span class="chip" style="background:#EEF2F1">Tratamiento</span>›<span class="chip" style="background:#EEF2F1">Seguimiento</span>
+  </div>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>3</span></div>
+</section>
+
+<!-- ============================================================ 4. APP PACIENTE · INICIO -->
+<section class="page soft">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>03 · App del paciente</span></div>
+  <span class="eyebrow">App del paciente · iOS y Android</span>
+  <h2>«¿Qué está pasando?»<br><em>respondido antes de que lo pregunte.</em></h2>
+
+  <div style="display:flex; gap: 10mm; margin-top: 8mm; align-items: flex-start;">
+    <div class="phone" style="width: 72mm;"><div class="scr"><img src="img/paciente-inicio.png" alt=""></div></div>
+    <div style="flex:1; padding-top: 4mm;">
+      <div class="feature"><span class="n">1</span><div><h3>Ahora mismo</h3><p>Lo primero que ve el paciente: qué está ocurriendo con su tratamiento, explicado en lenguaje sencillo por su propio médico.</p></div></div>
+      <div class="feature"><span class="n">2</span><div><h3>A quién le toca</h3><p>Sabe si le toca a la clínica, si tiene una tarea pendiente o si solo tiene que esperar.</p>
+        <p style="margin-top:2mm; display:flex; gap:1.5mm; flex-wrap:wrap"><span class="chip t">Le toca a la clínica</span><span class="chip a">Tienes algo pendiente</span><span class="chip g">No necesitas hacer nada</span></p></div></div>
+      <div class="feature"><span class="n">3</span><div><h3>Próximo paso y fecha aproximada</h3><p>Se acabó el «¿por qué todavía no me han llamado?».</p></div></div>
+      <div class="feature"><span class="n">4</span><div><h3>Próxima cita y tareas</h3><p>Hora, lugar y preparación, y solo las tareas pendientes que de verdad tiene que hacer.</p></div></div>
+      <div class="feature"><span class="n">5</span><div><h3>«Tengo una duda»</h3><p>Un botón grande para consultar a la clínica, sin llamadas.</p></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>4</span></div>
+</section>
+
+<!-- ============================================================ 5. APP PACIENTE · TRATAMIENTO Y CONSULTAS -->
+<section class="page soft">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>03 · App del paciente</span></div>
+  <span class="eyebrow">App del paciente</span>
+  <h2>Su tratamiento, paso a paso.<br><em>Sus dudas, con orden.</em></h2>
+
+  <div style="display:flex; justify-content: space-between; margin-top: 8mm;">
+    <div style="width: 53mm"><div class="phone sm" style="width:53mm"><div class="scr"><img src="img/paciente-tratamiento.png" alt=""></div></div><p class="caption"><b>Mi tratamiento.</b> Etapas hechas, la actual y las siguientes, con lo que hace la clínica y lo que tiene que hacer él.</p></div>
+    <div style="width: 53mm"><div class="phone sm" style="width:53mm"><div class="scr"><img src="img/paciente-nueva.png" alt=""></div></div><p class="caption"><b>Consulta guiada.</b> En lugar de «Hola, quería preguntar una cosa…», elige el tema y el motivo.</p></div>
+    <div style="width: 53mm"><div class="phone sm" style="width:53mm"><div class="scr"><img src="img/paciente-sintoma.png" alt=""></div></div><p class="caption"><b>Intensidad del síntoma.</b> La clínica prioriza sola. A partir de 8, se le indica que llame al 112 o a la clínica.</p></div>
+  </div>
+
+  <div class="grid3" style="margin-top: 9mm;">
+    <div class="card"><h3>Indicaciones</h3><p class="muted small">Preparación, cuidados y medicación, ordenadas por etapa. La clínica sabe si las ha leído.</p></div>
+    <div class="card"><h3>Documentos</h3><p class="muted small">Informes, presupuestos y consentimientos: lo disponible y lo que falta por entregar o firmar.</p></div>
+    <div class="card"><h3>Respuestas en la app</h3><p class="muted small">Cada consulta es una conversación con contexto: tratamiento, etapa y motivo.</p></div>
+  </div>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>5</span></div>
+</section>
+
+<!-- ============================================================ 6. APP PACIENTE · SEGUIMIENTO -->
+<section class="page soft">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>03 · App del paciente</span></div>
+  <span class="eyebrow">Seguimiento post-tratamiento</span>
+  <h2>Acompañado también<br><em>cuando ya está en casa.</em></h2>
+  <p class="lead">Tras una intervención, el paciente apunta cada día cómo se encuentra. Si algo no va bien, la clínica se entera sin esperar a que llame.</p>
+
+  <div style="display:flex; gap: 10mm; margin-top: 9mm; align-items: flex-start;">
+    <div class="phone" style="width: 66mm;"><div class="scr"><img src="img/paciente-diario.png" alt=""></div></div>
+    <div class="phone" style="width: 66mm; margin-top: 16mm;"><div class="scr"><img src="img/paciente-chat.png" alt=""></div></div>
+  </div>
+  <div class="grid2" style="margin-top: 8mm;">
+    <div><h3>Diario de dolor</h3><p class="muted small">Dolor de 0 a 10, una nota y, si quiere, los síntomas que nota. Ve su evolución en un gráfico.</p></div>
+    <div><h3>Alertas para la clínica</h3><p class="muted small">Dolor alto o síntomas de alarma (fiebre, calor en la zona…) marcan al paciente como «requiere atención».</p></div>
+  </div>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>6</span></div>
+</section>
+
+<!-- ============================================================ 7. CLÍNICA · HOY Y PACIENTES -->
+<section class="page">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>04 · Panel de la clínica</span></div>
+  <span class="eyebrow">Panel de la clínica · PC</span>
+  <h2>Pensado para equipos sin tiempo:<br><em>solo lo que importa hoy.</em></h2>
+  <p class="lead">Sin curva de aprendizaje. Tres pantallas principales: Hoy, Pacientes y Consultas.</p>
+
+  <div class="browser" style="margin-top: 6mm;"><div class="bar"><i></i><i></i><i></i><span>Hoy</span></div><div class="crop" style="height: 88mm"><img src="img/clinica-hoy.jpg" alt=""></div></div>
+  <p class="caption"><b>Hoy.</b> Consultas por responder, pacientes que esperan a la clínica y próximas citas. Cada fila con su acción: «Responder» o «Actualizar estado».</p>
+
+  <div class="browser" style="margin-top: 5mm;"><div class="bar"><i></i><i></i><i></i><span>Pacientes</span></div><div class="crop" style="height: 50mm"><img src="img/clinica-pacientes.jpg" alt=""></div></div>
+  <p class="caption"><b>Pacientes.</b> Tratamiento, etapa, a quién le toca y próxima cita. Las etapas que van con retraso se marcan solas.</p>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>7</span></div>
+</section>
+
+<!-- ============================================================ 8. CLÍNICA · FICHA -->
+<section class="page">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>04 · Panel de la clínica</span></div>
+  <span class="eyebrow">Ficha del paciente</span>
+  <h2>Lo que escribe la clínica<br><em>es lo que ve el paciente.</em></h2>
+  <p class="lead">En la ficha, el médico avanza la etapa o cambia el mensaje y ve, en directo, cómo le aparecerá al paciente en su móvil.</p>
+
+  <div class="browser" style="margin-top: 7mm;"><div class="bar"><i></i><i></i><i></i><span>Ficha · María García Sánchez</span></div><img src="img/clinica-ficha.jpg" alt=""></div>
+
+  <div class="grid3" style="margin-top: 8mm;">
+    <div class="feature"><span class="n">1</span><div><h3>Avanzar etapa</h3><p>Un clic. El paciente recibe el nuevo estado y las indicaciones de la etapa.</p></div></div>
+    <div class="feature"><span class="n">2</span><div><h3>¿Qué ve el paciente?</h3><p>Titular, próximo paso y a quién le toca. Nada más.</p></div></div>
+    <div class="feature"><span class="n">3</span><div><h3>Todo en un sitio</h3><p>Consultas, tareas e indicaciones, seguimiento, citas y documentos.</p></div></div>
+  </div>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>8</span></div>
+</section>
+
+<!-- ============================================================ 9. CLÍNICA · CONSULTAS, TRATAMIENTOS, INFORMES -->
+<section class="page">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>04 · Panel de la clínica</span></div>
+  <span class="eyebrow">Consultas, tratamientos e informes</span>
+  <h2>Las dudas, ordenadas.<br><em>El proceso, medido.</em></h2>
+
+  <div class="browser" style="margin-top: 7mm;"><div class="bar"><i></i><i></i><i></i><span>Consultas</span></div><div class="crop" style="height: 74mm"><img src="img/clinica-consultas.jpg" alt=""></div></div>
+  <p class="caption"><b>Consultas.</b> Llegan clasificadas y con prioridad: las urgentes, arriba. Se responden con un clic gracias a las respuestas rápidas.</p>
+
+  <div class="grid2" style="margin-top: 6mm;">
+    <div><div class="browser"><div class="bar"><i></i><i></i><i></i><span>Tratamientos</span></div><div class="crop" style="height: 38mm"><img src="img/clinica-tratamientos.jpg" alt=""></div></div>
+      <p class="caption"><b>Tratamientos.</b> Cada tratamiento es una plantilla: etapas, duración y lo que verá el paciente.</p></div>
+    <div><div class="browser"><div class="bar"><i></i><i></i><i></i><span>Informes</span></div><div class="crop" style="height: 38mm"><img src="img/clinica-informes.jpg" alt=""></div></div>
+      <p class="caption"><b>Informes.</b> Llamadas evitadas, tiempo de respuesta y en qué etapas se atascan los pacientes.</p></div>
+  </div>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>9</span></div>
+</section>
+
+<!-- ============================================================ 10. VALOR -->
+<section class="page soft">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>05 · Qué gana tu clínica</span></div>
+  <span class="eyebrow">Valor</span>
+  <h2>Menos incertidumbre para el paciente.<br><em>Menos trabajo para tu equipo.</em></h2>
+
+  <div class="grid2" style="margin-top: 7mm;">
+    <div class="card">
+      <h3>Para la clínica</h3>
+      <ul class="check small" style="margin-top: 3mm;">
+        <li><b>Menos llamadas y WhatsApps</b> de «¿cómo va lo mío?»: el estado está siempre visible.</li>
+        <li><b>Menos trabajo administrativo</b> de seguimiento: adiós al Excel y al papel.</li>
+        <li><b>Consultas con contexto y prioridad</b>: lo urgente, primero.</li>
+        <li><b>Detección temprana</b> de pacientes con dolor alto o síntomas de alarma.</li>
+        <li><b>Datos para mejorar el proceso</b>: qué etapas generan más dudas y cuáles se retrasan.</li>
+        <li><b>Imagen más profesional</b> y una experiencia que el paciente recuerda.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Para el paciente</h3>
+      <ul class="check small" style="margin-top: 3mm;">
+        <li><b>Sabe siempre en qué punto está</b> y qué viene después.</li>
+        <li><b>Sabe si tiene que hacer algo</b>, o si puede estar tranquilo.</li>
+        <li><b>Indicaciones claras</b> de preparación y cuidados, siempre a mano.</li>
+        <li><b>Pregunta sin llamar</b>, y recibe la respuesta en la app.</li>
+        <li><b>Se siente acompañado</b> también después del tratamiento.</li>
+        <li><b>Sin contraseñas</b>: entra con su email y un código.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 5mm; padding: 4mm 5mm; display:flex; gap: 6mm; align-items:center; background: var(--ink); color:#fff; border-color: var(--ink);">
+    <div class="ico" style="margin:0; background: rgba(20,184,166,.15); color:#5EEAD4; width: 12mm; height: 12mm;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg></div>
+    <div><h3 style="font-size: 12pt; margin-bottom: 1mm;">Medible desde el primer día</h3><p class="small" style="color: rgba(255,255,255,.75); margin:0">Portal Doc mide las consultas que llegan por la app frente al teléfono, el tiempo de respuesta y las horas de recepción que se ahorran, para que veas el impacto en tu propia clínica.</p></div>
+  </div>
+
+  <h3 style="font-size: 13pt; margin: 6mm 0 3mm;">Un día en la clínica</h3>
+  <table style="width:100%; border-collapse: separate; border-spacing: 0; font-size: 9.2pt; background:#fff; border: .3mm solid var(--line); border-radius: 4mm; overflow: hidden;">
+    <thead><tr style="background: var(--ink); color:#fff; text-align:left;"><th style="padding: 3mm 4mm; width: 28%">Situación</th><th style="padding: 3mm 4mm; width: 36%">Hoy</th><th style="padding: 3mm 4mm; color:#5EEAD4">Con Portal Doc</th></tr></thead>
+    <tbody>
+      <tr><td style="padding: 2mm 3.5mm; font-weight:600">«¿Cómo va lo mío?»</td><td style="padding: 2mm 3.5mm" class="muted">Llamada a recepción, que tiene que buscarlo y preguntar al médico.</td><td style="padding: 2mm 3.5mm">El paciente lo ve en la app: qué pasa, a quién le toca y el próximo paso.</td></tr>
+      <tr style="background: var(--bg)"><td style="padding: 2mm 3.5mm; font-weight:600">Dolor tras una intervención</td><td style="padding: 2mm 3.5mm" class="muted">WhatsApp al móvil de alguien del equipo, sin contexto.</td><td style="padding: 2mm 3.5mm">Consulta de síntoma con intensidad: si es alta, aparece como urgente.</td></tr>
+      <tr><td style="padding: 2mm 3.5mm; font-weight:600">Indicaciones antes de la cirugía</td><td style="padding: 2mm 3.5mm" class="muted">Papel que se pierde o explicación verbal que se olvida.</td><td style="padding: 2mm 3.5mm">Siempre en su móvil, y la clínica sabe si las ha leído.</td></tr>
+      <tr style="background: var(--bg)"><td style="padding: 2mm 3.5mm; font-weight:600">¿En qué punto está cada paciente?</td><td style="padding: 2mm 3.5mm" class="muted">Excel, agenda y memoria del equipo.</td><td style="padding: 2mm 3.5mm">Pantalla «Pacientes»: etapa, retrasos y a quién le toca.</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>10</span></div>
+</section>
+
+<!-- ============================================================ 11. ESPECIALIDADES Y CÓMO EMPEZAR -->
+<section class="page">
+  <div class="top"><span class="brand"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#0F766E"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#5EEAD4"/></svg>Portal Doc</span><span>06 · Cómo empezamos</span></div>
+  <span class="eyebrow">Para cualquier tratamiento por etapas</span>
+  <h2>Se adapta a los tratamientos<br><em>de tu clínica.</em></h2>
+  <p class="lead">Cada clínica define sus propios recorridos. Algunos ejemplos ya configurados:</p>
+
+  <div class="grid3" style="margin-top: 7mm;">
+    <div class="card"><span class="chip t">Implantología</span><h3 style="margin-top:3mm">Implante dental</h3><p class="muted small">Consulta · Pruebas · Diagnóstico · Presupuesto · Tratamiento · Seguimiento</p></div>
+    <div class="card"><span class="chip" style="background:#E0E7FF;color:#3730A3">Traumatología</span><h3 style="margin-top:3mm">Artroscopia de rodilla</h3><p class="muted small">Consulta · Resonancia · Diagnóstico · Preoperatorio · Cirugía · Rehabilitación · Alta</p></div>
+    <div class="card"><span class="chip" style="background:#FCE7F3;color:#9D174D">Ortodoncia</span><h3 style="margin-top:3mm">Ortodoncia invisible</h3><p class="muted small">Estudio · Escaneo 3D · Plan · Presupuesto · Alineadores · Retención</p></div>
+  </div>
+  <p class="muted small" style="margin-top: 4mm">También fertilidad, cirugía estética, oftalmología, fisioterapia… cualquier proceso en el que el paciente pase por varias etapas.</p>
+
+  <div class="divider"></div>
+  <h3 style="font-size: 14pt; margin-bottom: 5mm;">Cómo empezamos</h3>
+  <div class="feature"><span class="n">1</span><div><h3>Demo con tus tratamientos</h3><p>Configuramos dos o tres de tus tratamientos reales para que veas cómo los vivirían tus pacientes.</p></div></div>
+  <div class="feature"><span class="n">2</span><div><h3>Piloto con un grupo de pacientes</h3><p>Tu equipo lo usa con pacientes reales. Recogemos sus comentarios y los de los pacientes.</p></div></div>
+  <div class="feature"><span class="n">3</span><div><h3>Ajuste y despliegue</h3><p>Afinamos mensajes y etapas con lo aprendido y lo extendemos al resto de la clínica.</p></div></div>
+
+  <div class="grid3" style="margin-top: 6mm;">
+    <div class="card" style="padding: 4mm"><h3 style="font-size:10.5pt">Multiplataforma</h3><p class="muted small" style="margin:0">App para iPhone y Android, y panel web desde cualquier ordenador.</p></div>
+    <div class="card" style="padding: 4mm"><h3 style="font-size:10.5pt">Acceso seguro</h3><p class="muted small" style="margin:0">Roles separados para paciente y clínica. El paciente entra con un código de un solo uso.</p></div>
+    <div class="card" style="padding: 4mm"><h3 style="font-size:10.5pt">Sin instalar nada</h3><p class="muted small" style="margin:0">La clínica trabaja desde el navegador; no necesita servidores propios.</p></div>
+  </div>
+  <div class="foot"><span>Portal Doc · Dossier para clínicas</span><span>11</span></div>
+</section>
+
+<!-- ============================================================ 12. CIERRE -->
+<section class="page dark" style="display:flex; flex-direction:column; justify-content:center;">
+  <div style="display:flex; align-items:center; gap:10px; margin-bottom: 12mm;">
+    <svg class="logo" style="width:40px;height:40px" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#14B8A6"/><path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="44" r="4" fill="#0B2230"/></svg>
+    <span class="display" style="font-size:20pt;font-weight:800">Portal Doc</span>
+  </div>
+  <h2 style="font-size: 32pt; max-width: 160mm;">Que tus pacientes sepan siempre <em>qué está pasando.</em></h2>
+  <p class="lead" style="margin-top: 4mm; font-size: 13pt;">Te enseñamos Portal Doc con los tratamientos de tu clínica en una demo de 20 minutos.</p>
+
+  <div style="display:flex; gap: 8mm; margin-top: 14mm; align-items:flex-end;">
+    <div class="phone sm" style="width: 44mm;"><div class="scr"><img src="img/paciente-login.png" alt=""></div></div>
+    <div class="phone sm" style="width: 44mm; margin-bottom: 10mm;"><div class="scr"><img src="img/paciente-inicio.png" alt=""></div></div>
+    <div class="phone sm" style="width: 44mm;"><div class="scr"><img src="img/paciente-tratamiento.png" alt=""></div></div>
+  </div>
+
+  <div class="card" style="margin-top: 14mm; max-width: 120mm;">
+    <p style="font-family:'Plus Jakarta Sans'; font-weight:700; font-size: 13pt; margin-bottom: 1mm">Solicita tu demo</p>
+    <p class="small" style="color: rgba(255,255,255,.75); margin: 0">{{CONTACTO}}</p>
+  </div>
+  <div class="foot"><span>Portal Doc · La capa de experiencia que acompaña al paciente durante todo su tratamiento</span><span>2026</span></div>
+</section>
+
+</body>
+</html>

@@ -13,3 +13,6 @@ patient-app/android/app/build/
 patient-app/android/.gradle/
 patient-app/ios/App/Pods/
 patient-app/ios/App/build/
+
+# temporales del dossier
+docs/comercial/.dossier.tmp.html
