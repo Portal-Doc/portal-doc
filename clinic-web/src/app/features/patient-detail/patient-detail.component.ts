@@ -6,12 +6,9 @@ import { ApiService } from '../../core/api.service';
 import { StoreService } from '../../core/store.service';
 import { ToastService } from '../../core/toast.service';
 import { Actor, CheckIn, Inquiry, Patient, PatientJourney, UpdateStatusDto } from '../../core/models';
-import {
-  ACTOR_LONG, ATTENTION_LABEL, age, dayDiff, errorMessage, fmtDate, fromDateInput, fullName, timeAgo, toDateInput,
-} from '../../core/format';
+import { ACTOR_LABEL, dayDiff, errorMessage, fromDateInput, fullName, timeAgo, toDateInput } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
-import { ActorChipComponent } from '../../shared/actor-chip.component';
 import { PhonePreviewComponent } from './phone-preview.component';
 import { DetailTasksComponent } from './detail-tasks.component';
 import { DetailInstructionsComponent } from './detail-instructions.component';
@@ -21,14 +18,16 @@ import { DetailFollowupComponent } from './detail-followup.component';
 import { DetailInquiriesComponent } from './detail-inquiries.component';
 import { StatusDraft } from './detail.types';
 
-type Tab = 'tareas' | 'instrucciones' | 'documentos' | 'citas' | 'seguimiento' | 'consultas';
+type Tab = 'consultas' | 'tareas' | 'seguimiento' | 'citas';
 
+/** Pestañas antiguas que ahora viven dentro de otra. */
+const LEGACY_TAB: Record<string, Tab> = { instrucciones: 'tareas', documentos: 'citas' };
 
 @Component({
   selector: 'pd-patient-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule, RouterLink, IconComponent, AvatarComponent, ActorChipComponent, PhonePreviewComponent,
+    FormsModule, RouterLink, IconComponent, AvatarComponent, PhonePreviewComponent,
     DetailTasksComponent, DetailInstructionsComponent, DetailDocumentsComponent, DetailAppointmentsComponent,
     DetailFollowupComponent, DetailInquiriesComponent,
   ],
@@ -51,23 +50,21 @@ export class PatientDetailComponent {
   readonly checkins = signal<CheckIn[]>([]);
   readonly inquiries = signal<Inquiry[]>([]);
 
-  readonly tab = signal<Tab>('tareas');
+  readonly tab = signal<Tab>('consultas');
   readonly confirm = signal<'advance' | 'back' | null>(null);
   readonly moving = signal(false);
 
   readonly draft = signal<StatusDraft>({ headline: '', detail: '', actor: 'clinic', nextStep: '', estimatedDate: '' });
   readonly savingStatus = signal(false);
+  readonly moreOptions = signal(false);
 
-  readonly fullName = fullName;
   readonly timeAgo = timeAgo;
-  readonly fmtDate = fmtDate;
-  readonly actorLong = ACTOR_LONG;
-  readonly attentionLabel = ATTENTION_LABEL;
+  readonly actorLabel = ACTOR_LABEL;
   readonly actors: Actor[] = ['clinic', 'patient', 'none'];
 
   constructor() {
-    const t = this.route.snapshot.queryParamMap.get('tab') as Tab | null;
-    if (t) this.tab.set(t);
+    const t = this.route.snapshot.queryParamMap.get('tab');
+    if (t) this.tab.set(LEGACY_TAB[t] ?? (t as Tab));
     // Recarga al cambiar de paciente (p. ej. desde la búsqueda global)
     effect(() => {
       this.id();
@@ -93,10 +90,6 @@ export class PatientDetailComponent {
         this.setJourney(r.journey);
         this.checkins.set(r.checkins);
         this.inquiries.set(r.inquiries);
-        if (!this.route.snapshot.queryParamMap.get('tab')) {
-          if (r.inquiries.some((i) => i.status === 'open' && i.priority === 'urgent')) this.tab.set('consultas');
-          else if (r.checkins.some((c) => c.flagged)) this.tab.set('seguimiento');
-        }
         this.loading.set(false);
       },
       error: (e) => {
@@ -109,7 +102,10 @@ export class PatientDetailComponent {
   /** Actualiza el journey y reinicia el borrador del estado visible. */
   setJourney(j: PatientJourney, resetDraft = true): void {
     this.journey.set(j);
-    if (resetDraft) this.draft.set(this.fromStatus(j));
+    if (resetDraft) {
+      this.draft.set(this.fromStatus(j));
+      this.moreOptions.set(false);
+    }
   }
 
   private fromStatus(j: PatientJourney): StatusDraft {
@@ -129,7 +125,6 @@ export class PatientDetailComponent {
 
   // ---------- Derivados ----------
   readonly name = computed(() => (this.patient() ? fullName(this.patient()!) : ''));
-  readonly age = computed(() => age(this.patient()?.birthDate));
   readonly professional = computed(() => this.store.professional(this.journey()?.professionalId));
   readonly template = computed(() => this.store.templates().find((t) => t.id === this.journey()?.templateId));
   readonly currentStage = computed(() => {
@@ -149,20 +144,14 @@ export class PatientDetailComponent {
     return s?.startedAt ? Math.max(0, dayDiff(new Date(), new Date(s.startedAt))) : 0;
   });
 
+  /** Solo la etapa actual lleva texto de duración; el resto, solo el título. */
   readonly steps = computed(() => {
     const j = this.journey();
     if (!j) return [];
     return j.stages.map((s, i) => {
-      let meta = `~${s.typicalDays} d`;
-      let over = false;
-      if (s.status === 'done' && s.startedAt && s.completedAt) {
-        const d = Math.max(0, dayDiff(new Date(s.completedAt), new Date(s.startedAt)));
-        meta = `${d} d · ${fmtDate(s.completedAt)}`;
-      } else if (s.status === 'current') {
-        const d = this.daysInStage();
-        over = d > s.typicalDays;
-        meta = `Día ${d + 1} de ~${s.typicalDays}`;
-      }
+      const current = s.status === 'current';
+      const over = current && this.daysInStage() > s.typicalDays;
+      const meta = current ? `Día ${this.daysInStage() + 1} de ~${s.typicalDays}` : '';
       return { ...s, i, meta, over };
     });
   });
@@ -177,25 +166,21 @@ export class PatientDetailComponent {
 
   readonly updatedBy = computed(() => this.store.professional(this.journey()?.status.updatedBy)?.name ?? '');
 
-  readonly counts = computed(() => {
+  readonly counts = computed<Record<Tab, number>>(() => {
     const j = this.journey();
     return {
-      tareas: j?.actions.filter((a) => !a.done).length ?? 0,
-      instrucciones: j?.instructions.filter((i) => !i.readAt).length ?? 0,
-      documentos: j?.documents.filter((d) => d.status === 'pending').length ?? 0,
-      citas: j?.appointments.filter((a) => new Date(a.date).getTime() > Date.now()).length ?? 0,
-      seguimiento: this.checkins().filter((c) => c.flagged).length,
       consultas: this.inquiries().filter((i) => i.status === 'open').length,
+      tareas: j?.actions.filter((a) => !a.done).length ?? 0,
+      seguimiento: this.checkins().filter((c) => c.flagged).length,
+      citas: j?.appointments.filter((a) => new Date(a.date).getTime() > Date.now()).length ?? 0,
     };
   });
 
   readonly tabs: { key: Tab; label: string; icon: string; tone?: 'danger' }[] = [
-    { key: 'tareas', label: 'Tareas', icon: 'list-checks' },
-    { key: 'instrucciones', label: 'Instrucciones', icon: 'clipboard-list' },
-    { key: 'documentos', label: 'Documentos', icon: 'file-text' },
-    { key: 'citas', label: 'Citas', icon: 'calendar' },
-    { key: 'seguimiento', label: 'Seguimiento', icon: 'activity', tone: 'danger' },
     { key: 'consultas', label: 'Consultas', icon: 'messages-square', tone: 'danger' },
+    { key: 'tareas', label: 'Tareas e indicaciones', icon: 'list-checks' },
+    { key: 'seguimiento', label: 'Seguimiento', icon: 'activity', tone: 'danger' },
+    { key: 'citas', label: 'Citas y documentos', icon: 'calendar' },
   ];
 
   readonly nextAppointment = computed(() =>
@@ -255,6 +240,7 @@ export class PatientDetailComponent {
       nextStep: next ? `Siguiente etapa: ${next.title}` : 'Fin del tratamiento',
       estimatedDate: toDateInput(est.toISOString()),
     }));
+    this.moreOptions.set(true);
   }
 
   publishStatus(): void {

@@ -2,14 +2,14 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, s
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { StoreService } from '../../core/store.service';
-import { Actor, Patient, PatientSummary } from '../../core/models';
-import { ACTOR_LABEL, errorMessage, fmtRelativeDay, fmtTime, fullName, timeAgo } from '../../core/format';
+import { PatientSummary } from '../../core/models';
+import { errorMessage, fmtRelativeDay, fmtTime, fullName } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { ActorChipComponent } from '../../shared/actor-chip.component';
 import { StageBarComponent } from '../../shared/stage-bar.component';
 
-type SortKey = 'name' | 'stage' | 'days' | 'appointment' | 'inquiries' | 'activity';
+type View = 'todos' | 'clinica' | 'atencion';
 
 @Component({
   selector: 'pd-patients',
@@ -29,17 +29,16 @@ export class PatientsComponent implements OnInit {
   readonly all = signal<PatientSummary[]>([]);
 
   readonly q = signal('');
-  readonly journey = signal('');
-  readonly actor = signal<Actor | ''>('');
-  readonly attention = signal<Patient['attention'] | ''>('');
-  readonly sort = signal<{ key: SortKey; dir: 1 | -1 }>({ key: 'activity', dir: -1 });
+  readonly view = signal<View>('todos');
 
   readonly fullName = fullName;
-  readonly timeAgo = timeAgo;
   readonly fmtRelativeDay = fmtRelativeDay;
   readonly fmtTime = fmtTime;
-  readonly actorLabel = ACTOR_LABEL;
-  readonly actors: (Actor | '')[] = ['', 'clinic', 'patient', 'none'];
+  readonly views: { key: View; label: string }[] = [
+    { key: 'todos', label: 'Todos' },
+    { key: 'clinica', label: 'Le toca a la clínica' },
+    { key: 'atencion', label: 'Requieren atención' },
+  ];
 
   constructor() {
     effect(() => {
@@ -50,9 +49,8 @@ export class PatientsComponent implements OnInit {
   ngOnInit(): void {
     const qp = this.route.snapshot.queryParamMap;
     this.q.set(qp.get('q') ?? '');
-    this.journey.set(qp.get('templateId') ?? '');
-    this.actor.set((qp.get('actor') as Actor) ?? '');
-    this.attention.set((qp.get('attention') as Patient['attention']) ?? '');
+    const v = qp.get('vista') as View | null;
+    if (v && this.views.some((x) => x.key === v)) this.view.set(v);
     this.load();
   }
 
@@ -65,85 +63,62 @@ export class PatientsComponent implements OnInit {
     });
   }
 
-  private templateName = computed(() => this.store.templates().find((t) => t.id === this.journey())?.name ?? '');
+  private matches(p: PatientSummary, v: View): boolean {
+    if (v === 'clinica') return p.actor === 'clinic';
+    if (v === 'atencion') return p.attention === 'high';
+    return true;
+  }
 
-  /** Filtrado antes de aplicar el actor (para contar por actor). */
-  private base = computed(() => {
+  /** Filtrado por búsqueda (antes de aplicar la vista, para poder contar). */
+  private searched = computed(() => {
     const q = this.q().trim().toLowerCase();
-    const tn = this.templateName();
-    const att = this.attention();
-    return this.all().filter((p) => {
-      if (tn && p.journeyTitle !== tn) return false;
-      if (att && p.attention !== att) return false;
-      if (q) {
-        const hay = `${p.firstName} ${p.lastName} ${p.email} ${p.phone} ${p.journeyTitle}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    if (!q) return this.all();
+    return this.all().filter((p) => `${p.firstName} ${p.lastName} ${p.email} ${p.phone}`.toLowerCase().includes(q));
   });
 
-  readonly actorCounts = computed(() => {
-    const c: Record<string, number> = { '': 0, clinic: 0, patient: 0, none: 0 };
-    for (const p of this.base()) { c[''] = (c[''] ?? 0) + 1; c[p.actor] = (c[p.actor] ?? 0) + 1; }
+  readonly viewCounts = computed(() => {
+    const c: Record<View, number> = { todos: 0, clinica: 0, atencion: 0 };
+    for (const p of this.searched()) for (const v of this.views) if (this.matches(p, v.key)) c[v.key]++;
     return c;
   });
 
-  readonly highCount = computed(() => this.all().filter((p) => p.attention === 'high').length);
-
+  /** Orden fijo y predecible: primero lo que requiere atención, luego lo que espera a la clínica, luego por nombre. */
   readonly rows = computed(() => {
-    const a = this.actor();
-    const { key, dir } = this.sort();
-    const list = this.base().filter((p) => !a || p.actor === a);
-    const val = (p: PatientSummary): number | string => {
-      switch (key) {
-        case 'name': return `${p.lastName} ${p.firstName}`.toLowerCase();
-        case 'stage': return p.progress;
-        case 'days': return p.daysInStage;
-        case 'appointment': return p.nextAppointment ? +new Date(p.nextAppointment.date) : Number.MAX_SAFE_INTEGER * dir;
-        case 'inquiries': return p.openInquiries;
-        default: return +new Date(p.lastActivityAt);
-      }
-    };
-    return [...list].sort((x, y) => {
-      const ax = val(x), by = val(y);
-      if (ax < by) return -1 * dir;
-      if (ax > by) return 1 * dir;
-      return 0;
-    });
+    const v = this.view();
+    const rank = (p: PatientSummary) => (p.attention === 'high' ? 0 : p.actor === 'clinic' ? 1 : 2);
+    return this.searched()
+      .filter((p) => this.matches(p, v))
+      .sort((a, b) => rank(a) - rank(b) || `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, 'es'));
   });
 
-  readonly hasFilters = computed(() => !!(this.q() || this.journey() || this.actor() || this.attention()));
+  readonly hasFilters = computed(() => !!this.q() || this.view() !== 'todos');
 
-  typicalDays(p: PatientSummary): number | null {
+  private typicalDays(p: PatientSummary): number | null {
     const t = this.store.templates().find((x) => x.name === p.journeyTitle);
     return t?.stages[p.currentStageIndex]?.typicalDays ?? null;
   }
 
-  isOverdue(p: PatientSummary): boolean {
+  /** Texto del aviso si la etapa va retrasada; vacío si va en plazo. */
+  overdueText(p: PatientSummary): string {
     const t = this.typicalDays(p);
-    return t != null && p.daysInStage > t;
+    return t != null && p.daysInStage > t ? `Etapa retrasada: lleva ${p.daysInStage} días (lo habitual son ${t})` : '';
   }
 
-  setSort(key: SortKey): void {
-    const s = this.sort();
-    this.sort.set({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : key === 'name' || key === 'appointment' ? 1 : -1 });
-  }
-
-  sortIcon(key: SortKey): string {
-    const s = this.sort();
-    return s.key !== key ? 'arrow-up-down' : s.dir === 1 ? 'arrow-up' : 'arrow-down';
+  setView(v: View): void {
+    this.view.set(v);
+    this.syncUrl();
   }
 
   clearFilters(): void {
-    this.q.set(''); this.journey.set(''); this.actor.set(''); this.attention.set('');
+    this.q.set('');
+    this.view.set('todos');
     this.syncUrl();
   }
 
   syncUrl(): void {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: this.q() || null, templateId: this.journey() || null, actor: this.actor() || null, attention: this.attention() || null },
+      queryParams: { q: this.q() || null, vista: this.view() === 'todos' ? null : this.view() },
       replaceUrl: true,
     });
   }

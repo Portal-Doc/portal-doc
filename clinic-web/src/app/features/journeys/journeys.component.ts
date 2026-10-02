@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { StoreService } from '../../core/store.service';
 import { JourneyTemplate } from '../../core/models';
-import { ACTOR_LABEL, errorMessage } from '../../core/format';
+import { errorMessage } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
 
 @Component({
@@ -14,10 +14,10 @@ import { IconComponent } from '../../shared/icon.component';
     <div class="page">
       <div class="page-head">
         <div>
-          <h1>Journeys</h1>
-          <p>Plantillas de tratamiento: define una vez las etapas y lo que el paciente ve en cada una.</p>
+          <h1>Tratamientos</h1>
+          <p>Define una vez las etapas de cada tratamiento y lo que el paciente ve en cada una.</p>
         </div>
-        <a class="btn btn-primary" routerLink="/journeys/nuevo"><pd-icon name="plus" [size]="16" /> Nueva plantilla</a>
+        <a class="btn btn-primary" routerLink="/tratamientos/nuevo"><pd-icon name="plus" [size]="16" /> Nuevo tratamiento</a>
       </div>
 
       @if (error()) {
@@ -32,10 +32,10 @@ import { IconComponent } from '../../shared/icon.component';
             @for (i of [1, 2, 3]; track i) { <div class="skeleton" style="height: 250px; border-radius: 14px"></div> }
           } @else {
             @for (t of templates(); track t.id) {
-              <a class="card tpl" [routerLink]="['/journeys', t.id]" [style.--c]="t.color">
+              <a class="card tpl" [routerLink]="['/tratamientos', t.id]" [style.--c]="t.color">
                 <div class="tpl-top">
                   <span class="tpl-ic"><pd-icon [name]="t.icon" [size]="22" /></span>
-                  <span class="tpl-active"><strong>{{ t.activePatients ?? 0 }}</strong> pacientes activos</span>
+                  <span class="tpl-active"><strong>{{ t.activePatients ?? 0 }}</strong> {{ t.activePatients === 1 ? 'paciente' : 'pacientes' }}</span>
                 </div>
                 <h2>{{ t.name }}</h2>
                 <p class="spec">{{ t.specialty }}</p>
@@ -58,10 +58,10 @@ import { IconComponent } from '../../shared/icon.component';
                 </div>
               </a>
             }
-            <a class="card tpl new" routerLink="/journeys/nuevo">
+            <a class="card tpl new" routerLink="/tratamientos/nuevo">
               <span class="new-ic"><pd-icon name="plus" [size]="22" /></span>
-              <h2>Crear plantilla</h2>
-              <p class="spec">Define etapas, textos e instrucciones para un nuevo tratamiento.</p>
+              <h2>Crear tratamiento</h2>
+              <p class="spec">Define sus etapas y lo que verá el paciente en cada una.</p>
             </a>
           }
         </div>
@@ -100,7 +100,6 @@ export class JourneysComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly templates = signal<JourneyTemplate[]>([]);
-  readonly actorLabel = ACTOR_LABEL;
 
   ngOnInit(): void { this.load(); }
 
@@ -109,7 +108,7 @@ export class JourneysComponent implements OnInit {
     this.error.set('');
     this.api.templates().subscribe({
       next: (t) => { this.templates.set(t); this.store.templates.set(t); this.loading.set(false); },
-      error: (e) => { this.error.set(errorMessage(e, 'No se han podido cargar las plantillas.')); this.loading.set(false); },
+      error: (e) => { this.error.set(errorMessage(e, 'No se han podido cargar los tratamientos.')); this.loading.set(false); },
     });
   }
 

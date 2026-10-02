@@ -53,6 +53,7 @@ export class JourneyEditorComponent {
   readonly confirmDelete = signal<number | null>(null);
   readonly newInstruction = signal('');
   readonly flash = signal<number | null>(null);
+  readonly moreOptions = signal(false);
 
   readonly colors = COLORS;
   readonly icons = ICONS;
@@ -86,7 +87,7 @@ export class JourneyEditorComponent {
         this.original.set(JSON.stringify(copy));
         this.loading.set(false);
       },
-      error: (e) => { this.error.set(errorMessage(e, 'No se ha podido cargar la plantilla.')); this.loading.set(false); },
+      error: (e) => { this.error.set(errorMessage(e, 'No se ha podido cargar el tratamiento.')); this.loading.set(false); },
     });
   }
 
@@ -99,6 +100,11 @@ export class JourneyEditorComponent {
   });
 
   // ---------- Edición ----------
+  selectStage(i: number): void {
+    if (i !== this.selected()) this.moreOptions.set(false);
+    this.selected.set(i);
+  }
+
   setField<K extends keyof JourneyTemplate>(key: K, value: JourneyTemplate[K]): void {
     this.tpl.update((t) => (t ? { ...t, [key]: value } : t));
   }
@@ -169,7 +175,7 @@ export class JourneyEditorComponent {
   save(): void {
     const t = this.tpl();
     if (!t || !this.valid()) {
-      this.toast.error('Pon un nombre a la plantilla y un título a cada etapa.');
+      this.toast.error('Pon un nombre al tratamiento y un título a cada etapa.');
       return;
     }
     const clean: JourneyTemplate = {
@@ -190,11 +196,11 @@ export class JourneyEditorComponent {
         next: (created) => {
           this.saving.set(false);
           this.original.set(JSON.stringify(this.tpl()));
-          this.toast.success(`Plantilla «${created.name}» creada`);
+          this.toast.success(`Tratamiento «${created.name}» creado`);
           this.store.refreshTemplates();
-          this.router.navigate(['/journeys', created.id], { replaceUrl: true });
+          this.router.navigate(['/tratamientos', created.id], { replaceUrl: true });
         },
-        error: (e) => { this.saving.set(false); this.toast.error(errorMessage(e, 'No se ha podido crear la plantilla.')); },
+        error: (e) => { this.saving.set(false); this.toast.error(errorMessage(e, 'No se ha podido crear el tratamiento.')); },
       });
     } else {
       this.api.saveTemplate(clean).subscribe({
@@ -203,10 +209,10 @@ export class JourneyEditorComponent {
           const copy = structuredClone(saved);
           this.tpl.set(copy);
           this.original.set(JSON.stringify(copy));
-          this.toast.success('Plantilla guardada. Se aplicará a los nuevos pacientes.');
+          this.toast.success('Tratamiento guardado. Se aplicará a los nuevos pacientes.');
           this.store.refreshTemplates();
         },
-        error: (e) => { this.saving.set(false); this.toast.error(errorMessage(e, 'No se ha podido guardar la plantilla.')); },
+        error: (e) => { this.saving.set(false); this.toast.error(errorMessage(e, 'No se ha podido guardar el tratamiento.')); },
       });
     }
   }

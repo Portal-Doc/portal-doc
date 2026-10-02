@@ -19,23 +19,28 @@
     </div>
 
     <nav class="nav" aria-label="Navegación principal">
-      <span class="nav-label">Trabajo diario</span>
       @for (item of nav; track item.path) {
         <a class="nav-item" [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }" [title]="item.label">
           <pd-icon [name]="item.icon" [size]="18" />
           <span class="nav-text">{{ item.label }}</span>
           @if (item.badge === 'inquiries' && store.openCount() > 0) {
-            <span class="nav-badge" [class.urgent]="store.urgentCount() > 0">{{ store.openCount() }}</span>
+            <span class="nav-badge" [class.urgent]="store.urgentCount() > 0" [title]="store.openCount() + ' por responder'">{{ store.openCount() }}</span>
           }
         </a>
       }
+
+      <div class="nav-secondary">
+        <span class="nav-label">Gestión</span>
+        @for (item of navSecondary; track item.path) {
+          <a class="nav-item sm" [routerLink]="item.path" routerLinkActive="active" [title]="item.label">
+            <pd-icon [name]="item.icon" [size]="16" />
+            <span class="nav-text">{{ item.label }}</span>
+          </a>
+        }
+      </div>
     </nav>
 
     <div class="sidebar-foot">
-      <div class="value-note">
-        <pd-icon name="sparkles" [size]="15" />
-        <span class="nav-text">Cada estado claro es una llamada menos.</span>
-      </div>
       <button class="nav-item collapse-btn" type="button" (click)="toggleSidebar()" [title]="collapsed() ? 'Expandir menú' : 'Contraer menú'">
         <pd-icon name="panel-left" [size]="18" />
         <span class="nav-text">Contraer menú</span>
@@ -56,7 +61,7 @@
         <input
           #searchInput
           type="search"
-          placeholder="Buscar pacientes por nombre, email o teléfono…"
+          placeholder="Buscar paciente…"
           [value]="query()"
           (input)="onSearch(searchInput.value)"
           (keydown)="onSearchKey($event)"
@@ -65,7 +70,6 @@
           aria-label="Buscar pacientes"
           autocomplete="off"
         />
-        <span class="kbd search-kbd">{{ isMac ? '⌘' : 'Ctrl' }} K</span>
 
         @if (searchOpen() && query().trim()) {
           <div class="search-pop" role="listbox">
@@ -92,10 +96,6 @@
       </div>
 
       <div class="top-actions">
-        <a class="btn btn-ghost icon-only" routerLink="/consultas" [title]="store.openCount() + ' consultas abiertas'">
-          <pd-icon name="bell" [size]="18" />
-          @if (store.urgentCount() > 0) { <span class="bell-dot"></span> }
-        </a>
         <button class="btn btn-primary" type="button" (click)="store.newPatientOpen.set(true)">
           <pd-icon name="user-plus" [size]="16" />
           <span class="np-text">Nuevo paciente</span>

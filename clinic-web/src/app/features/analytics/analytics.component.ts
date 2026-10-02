@@ -46,7 +46,7 @@ export class AnalyticsComponent implements OnInit {
     this.error.set('');
     this.api.analytics().subscribe({
       next: (d) => { this.data.set(d); this.loading.set(false); },
-      error: (e) => { this.error.set(errorMessage(e, 'No se han podido cargar los datos de analítica.')); this.loading.set(false); },
+      error: (e) => { this.error.set(errorMessage(e, 'No se han podido cargar los informes.')); this.loading.set(false); },
     });
   }
 
@@ -93,12 +93,11 @@ export class AnalyticsComponent implements OnInit {
         return {
           label: d.stage,
           values: [d.typicalDays, d.actualDays],
-          sub: over > 0.5 ? `+${fmtNumber(over, 1)} d sobre lo previsto` : 'En plazo',
+          sub: over > 0.5 ? `+${fmtNumber(over, 1)} días sobre lo previsto` : 'En plazo',
           alert: over > 0.5,
         };
       }),
   );
-  readonly overdueStages = computed(() => (this.data()?.stageDurations ?? []).filter((d) => d.actualDays - d.typicalDays > 0.5).length);
 
   // ---------- Fricción ----------
   readonly friction = computed(() =>

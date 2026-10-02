@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  ActivityEvent, Actor, AnalyticsOverview, CheckIn, Clinic, CreateActionDto, CreateAppointmentDto,
+  Actor, AnalyticsOverview, CheckIn, Clinic, CreateActionDto, CreateAppointmentDto,
   CreateInstructionDto, CreatePatientDto, Inquiry, InquiryWithContext, JourneyTemplate, Patient,
   PatientJourney, PatientSummary, Professional, ReplyDto, UpdateStatusDto,
 } from './models';
@@ -59,7 +59,6 @@ export class ApiService {
   createTemplate(t: Omit<JourneyTemplate, 'id'>): Observable<JourneyTemplate> { return this.http.post<JourneyTemplate>(`${this.base}/templates`, t); }
   saveTemplate(t: JourneyTemplate): Observable<JourneyTemplate> { return this.http.put<JourneyTemplate>(`${this.base}/templates/${t.id}`, t); }
 
-  // Analytics / actividad
+  // Informes
   analytics(): Observable<AnalyticsOverview> { return this.http.get<AnalyticsOverview>(`${this.base}/analytics/overview`); }
-  activity(limit = 20): Observable<ActivityEvent[]> { return this.http.get<ActivityEvent[]>(`${this.base}/activity`, { params: { limit } }); }
 }

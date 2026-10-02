@@ -101,10 +101,12 @@ export class PatientsService {
   }
 
   // ------------------------------------------------------------ alta
-  create(dto: CreatePatientDto): PatientSummary {
+  /** Alta de paciente. Si no se indica profesional, queda asignado al de la sesión (`currentUserId`). */
+  create(dto: CreatePatientDto, currentUserId?: string): PatientSummary {
     const tpl = this.d.templates.find((t) => t.id === dto.templateId);
     if (!tpl) throw new BadRequestException('Plantilla de tratamiento no válida');
-    if (!this.d.professionals.some((p) => p.id === dto.professionalId)) throw new BadRequestException('Profesional no válido');
+    const professionalId = dto.professionalId || currentUserId;
+    if (!professionalId || !this.d.professionals.some((p) => p.id === professionalId)) throw new BadRequestException('Profesional no válido');
     if (this.d.patients.some((p) => p.email.toLowerCase() === dto.email.toLowerCase())) throw new BadRequestException('Ya existe un paciente con ese email');
 
     const pid = newId('pat');
@@ -120,7 +122,7 @@ export class PatientsService {
       title: tpl.name,
       specialty: tpl.specialty,
       color: tpl.color,
-      professionalId: dto.professionalId,
+      professionalId,
       startedAt: now,
       stages,
       currentStageIndex: 0,
@@ -130,7 +132,7 @@ export class PatientsService {
         actor: first.defaultActor,
         nextStep: tpl.stages[1] ? `Siguiente etapa: ${tpl.stages[1].title.toLowerCase()}.` : '',
         updatedAt: now,
-        updatedBy: dto.professionalId,
+        updatedBy: professionalId,
       },
       actions: [{ id: newId('act'), label: 'Completar el cuestionario de salud', owner: 'patient', done: false }],
       instructions: first.patientInstructions.map((body) => ({ id: newId('ins'), title: instructionTitle(body), body, category: 'general', stageKey: first.key, important: true, createdAt: now })),
@@ -143,7 +145,7 @@ export class PatientsService {
       id: pid,
       firstName: dto.firstName.trim(),
       lastName: dto.lastName.trim(),
-      birthDate: dto.birthDate.slice(0, 10),
+      birthDate: dto.birthDate?.slice(0, 10),
       phone: dto.phone,
       email: dto.email.toLowerCase(),
       avatarColor: AVATAR_COLORS[this.d.patients.length % AVATAR_COLORS.length],

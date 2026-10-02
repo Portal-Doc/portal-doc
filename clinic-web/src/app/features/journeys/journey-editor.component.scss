@@ -48,13 +48,24 @@
 
 .se-n { width: 24px; height: 24px; border-radius: 7px; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .se-body { display: flex; flex-direction: column; gap: 14px; }
-.se-grid { display: grid; grid-template-columns: 1fr 130px; gap: 14px; }
+.se-grid { display: grid; grid-template-columns: 1fr 110px; gap: 14px; }
 .actor-seg .dot { width: 7px; height: 7px; border-radius: 50%; }
 .d-clinic { background: var(--clinic); } .d-patient { background: var(--patient-dot); } .d-none { background: var(--none-dot); }
 .ins-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; li { display: flex; align-items: center; gap: 8px; } }
 .ins-ic { color: var(--text-3); }
 .ins-empty { font-size: 13px; color: var(--text-3); }
 .ins-add { display: flex; gap: 8px; margin-top: 4px; }
+.more-toggle {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
+  border: 0; background: transparent; padding: 2px 0;
+  font-size: 12.5px; font-weight: 600; color: var(--text-2);
+  &:hover { color: var(--primary); }
+}
+.more {
+  display: flex; flex-direction: column; gap: 14px; padding: 14px; margin-top: -4px;
+  border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--border);
+  animation: pop-in 0.16s var(--ease);
+}
 
 .patient-view { position: sticky; top: calc(var(--topbar-h) + 16px); }
 .pv-label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
@@ -77,7 +88,6 @@
   display: flex; align-items: center; gap: 10px;
   background: var(--ink); color: #fff; padding: 10px 12px 10px 16px; border-radius: 14px; box-shadow: var(--shadow-lg);
   font-size: 13.5px; z-index: 50; animation: pop-in .2s var(--ease);
-  .kbd { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.15); color: rgba(255,255,255,.7); }
   .btn-ghost { color: rgba(255,255,255,.75); &:hover { background: rgba(255,255,255,.1); color: #fff; } }
 }
 .sb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--patient-dot); }

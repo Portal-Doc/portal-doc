@@ -28,34 +28,26 @@
     <section class="card head-card">
       <div class="head">
         <span class="av-wrap">
-          <pd-avatar [name]="name()" [color]="p.avatarColor" [size]="56" />
+          <pd-avatar [name]="name()" [color]="p.avatarColor" [size]="52" />
           @if (p.attention === 'high') { <span class="att-ring"></span> }
         </span>
         <div class="head-main">
           <div class="head-title">
             <h1>{{ name() }}</h1>
             <span class="chip journey-chip" [style.--c]="j.color"><span class="dot"></span>{{ j.title }}</span>
-            <pd-actor-chip [actor]="j.status.actor" [verbose]="true" />
-            @if (p.attention !== 'none') {
-              <span class="chip" [class.danger]="p.attention === 'high'" [class.warning]="p.attention === 'low'"><pd-icon name="triangle-alert" [size]="13" /> {{ attentionLabel[p.attention] }}</span>
+            @if (p.attention === 'high') {
+              <span class="chip danger"><pd-icon name="triangle-alert" [size]="13" /> Requiere atención</span>
             }
           </div>
           <div class="head-meta">
-            @if (age() != null) { <span>{{ age() }} años</span> }
             <span><pd-icon name="phone" [size]="13" /> {{ p.phone }}</span>
             <span><pd-icon name="mail" [size]="13" /> {{ p.email }}</span>
             @if (professional(); as pro) { <span><pd-icon name="stethoscope" [size]="13" /> {{ pro.name }}</span> }
-            <span><pd-icon name="calendar" [size]="13" /> Inicio {{ fmtDate(j.startedAt, { day: 'numeric', month: 'long', year: 'numeric' }) }}</span>
-            <span class="subtle">Última actividad {{ timeAgo(p.lastActivityAt) }}</span>
           </div>
-        </div>
-        <div class="head-progress">
-          <span class="hp-value">{{ j.progress }}<small>%</small></span>
-          <span class="hp-label">del tratamiento</span>
         </div>
       </div>
 
-      <!-- Stepper -->
+      <!-- Etapas -->
       <div class="stepper-wrap">
         <ol class="stepper" [style.--c]="j.color">
           @for (s of steps(); track s.key) {
@@ -65,7 +57,7 @@
                 @else { {{ s.i + 1 }} }
               </span>
               <span class="step-title" [title]="s.description">{{ s.title }}</span>
-              <span class="step-meta">@if (s.over) { <pd-icon name="clock" [size]="11" /> }{{ s.meta }}</span>
+              @if (s.meta) { <span class="step-meta" [title]="s.over ? 'Va más lenta de lo habitual' : ''">@if (s.over) { <pd-icon name="clock" [size]="11" /> }{{ s.meta }}</span> }
             </li>
           }
         </ol>
@@ -74,19 +66,24 @@
             <div class="confirm-bar">
               <pd-icon [name]="c === 'advance' ? 'arrow-right' : 'arrow-left'" [size]="16" />
               <span>
-                @if (c === 'advance') { ¿Avanzar a <strong>«{{ nextStage()?.title }}»</strong>? El paciente verá la nueva etapa y sus instrucciones. }
+                @if (c === 'advance') { ¿Avanzar a <strong>«{{ nextStage()?.title }}»</strong>? El paciente verá la nueva etapa y sus indicaciones. }
                 @else { ¿Volver a <strong>«{{ prevStage()?.title }}»</strong>? }
               </span>
               <button class="btn btn-ghost sm" (click)="confirm.set(null)" [disabled]="moving()">Cancelar</button>
               <button class="btn btn-primary sm" (click)="doMove()" [disabled]="moving()">{{ moving() ? 'Guardando…' : 'Confirmar' }}</button>
             </div>
           } @else {
-            <span class="muted small">Etapa actual: <strong class="ink">{{ currentStage()?.title }}</strong> · {{ daysInStage() }} días</span>
+            @if (prevStage()) {
+              <button type="button" class="link-btn" (click)="askMove('back')"><pd-icon name="arrow-left" [size]="13" /> Retroceder</button>
+            }
             <span class="spacer"></span>
-            <button class="btn btn-secondary sm" (click)="askMove('back')" [disabled]="!prevStage()"><pd-icon name="arrow-left" [size]="14" /> Retroceder</button>
-            <button class="btn btn-primary sm" (click)="askMove('advance')" [disabled]="!nextStage()">
-              Avanzar etapa <pd-icon name="arrow-right" [size]="14" />
-            </button>
+            @if (nextStage()) {
+              <button class="btn btn-primary" (click)="askMove('advance')">
+                Avanzar etapa <pd-icon name="arrow-right" [size]="15" />
+              </button>
+            } @else {
+              <span class="muted small"><pd-icon name="circle-check" [size]="14" class="ok" /> Última etapa del tratamiento</span>
+            }
           }
         </div>
       </div>
@@ -94,61 +91,62 @@
 
     <div class="layout">
       <div class="main-col">
-        <!-- Estado visible -->
+        <!-- Lo que ve el paciente -->
         <section class="card status-card" [class.dirty]="dirty()">
           <div class="card-head">
             <span class="sc-ic"><pd-icon name="eye" [size]="16" /></span>
             <div>
-              <h2>Estado visible para el paciente</h2>
-              <div class="hint">Responde a «¿qué está pasando?» en su app. Actualizado {{ timeAgo(j.status.updatedAt) }}{{ updatedBy() ? ' por ' + updatedBy() : '' }}.</div>
-            </div>
-            <div class="actions">
-              <button class="btn btn-ghost sm" (click)="useStageDefaults()" title="Rellena con los textos por defecto de la etapa en la plantilla"><pd-icon name="sparkles" [size]="14" /> Texto de la etapa</button>
+              <h2>¿Qué ve el paciente?</h2>
+              <div class="hint">Actualizado {{ timeAgo(j.status.updatedAt) }}{{ updatedBy() ? ' por ' + updatedBy() : '' }}</div>
             </div>
           </div>
           <div class="card-body status-form">
             <div class="field">
-              <label for="st-headline">Titular <span class="subtle">· lo primero que lee</span></label>
+              <label for="st-headline">Titular</label>
               <input id="st-headline" class="input" maxlength="90" [ngModel]="draft().headline" (ngModelChange)="patch('headline', $event)" placeholder="El médico está revisando tus resultados" />
-              <span class="help counter">{{ draft().headline.length }}/90</span>
             </div>
             <div class="field">
-              <label for="st-detail">Detalle</label>
-              <textarea id="st-detail" class="textarea" rows="3" [ngModel]="draft().detail" (ngModelChange)="patch('detail', $event)" placeholder="Explica en lenguaje sencillo qué está ocurriendo y por qué."></textarea>
+              <label for="st-next">Próximo paso</label>
+              <input id="st-next" class="input" [ngModel]="draft().nextStep" (ngModelChange)="patch('nextStep', $event)" placeholder="Recibirás una propuesta de tratamiento" />
             </div>
             <div class="field">
-              <span class="label">¿Quién tiene que actuar?</span>
-              <div class="actor-pick" role="radiogroup">
+              <span class="label">Le toca a</span>
+              <div class="actor-pick" role="radiogroup" aria-label="Le toca a">
                 @for (a of actors; track a) {
-                  <button type="button" role="radio" [attr.aria-checked]="draft().actor === a" class="ap" [class]="'ap-' + a" [class.sel]="draft().actor === a" (click)="patch('actor', a)">
-                    <span class="ap-dot"></span>
-                    <span class="ap-text">
-                      <strong>{{ a === 'clinic' ? 'La clínica' : a === 'patient' ? 'El paciente' : 'Nadie' }}</strong>
-                      <span>{{ a === 'clinic' ? 'Estamos trabajando en ello' : a === 'patient' ? 'Tiene tareas pendientes' : 'Solo esperar' }}</span>
-                    </span>
+                  <button type="button" role="radio" class="chip ap" [class]="'actor-' + a" [class.sel]="draft().actor === a" [attr.aria-checked]="draft().actor === a" (click)="patch('actor', a)">
+                    <span class="dot"></span>{{ actorLabel[a] }}
                   </button>
                 }
               </div>
             </div>
-            <div class="grid-next">
-              <div class="field">
-                <label for="st-next">Próximo paso</label>
-                <input id="st-next" class="input" [ngModel]="draft().nextStep" (ngModelChange)="patch('nextStep', $event)" placeholder="Recibirás una propuesta de tratamiento" />
+
+            <button type="button" class="more-toggle" (click)="moreOptions.set(!moreOptions())" [attr.aria-expanded]="moreOptions()">
+              <pd-icon [name]="moreOptions() ? 'chevron-up' : 'chevron-down'" [size]="14" /> Más opciones
+            </button>
+            @if (moreOptions()) {
+              <div class="more">
+                <div class="field">
+                  <label for="st-detail">Detalle</label>
+                  <textarea id="st-detail" class="textarea" rows="3" [ngModel]="draft().detail" (ngModelChange)="patch('detail', $event)" placeholder="Explica en lenguaje sencillo qué está ocurriendo y por qué."></textarea>
+                </div>
+                <div class="more-row">
+                  <div class="field">
+                    <label for="st-date">Fecha estimada</label>
+                    <input id="st-date" class="input" type="date" [ngModel]="draft().estimatedDate" (ngModelChange)="patch('estimatedDate', $event)" />
+                  </div>
+                  <button type="button" class="btn btn-ghost sm" (click)="useStageDefaults()" title="Rellena los campos con los textos por defecto de esta etapa"><pd-icon name="sparkles" [size]="14" /> Usar el texto de la etapa</button>
+                </div>
               </div>
-              <div class="field">
-                <label for="st-date">Fecha estimada</label>
-                <input id="st-date" class="input" type="date" [ngModel]="draft().estimatedDate" (ngModelChange)="patch('estimatedDate', $event)" />
-              </div>
-            </div>
+            }
           </div>
           <div class="card-foot">
             @if (dirty()) {
-              <span class="unsaved"><span class="u-dot"></span> Cambios sin publicar · el paciente aún ve la versión anterior</span>
+              <span class="unsaved"><span class="u-dot"></span> Sin publicar: el paciente aún ve la versión anterior</span>
             } @else {
-              <span class="muted small"><pd-icon name="circle-check" [size]="14" class="ok" /> Publicado y visible en la app del paciente</span>
+              <span class="muted small"><pd-icon name="circle-check" [size]="14" class="ok" /> Publicado</span>
             }
             <span class="spacer"></span>
-            <button class="btn btn-ghost sm" (click)="resetDraft()" [disabled]="!dirty() || savingStatus()">Descartar</button>
+            @if (dirty()) { <button class="btn btn-ghost sm" (click)="resetDraft()" [disabled]="savingStatus()">Descartar</button> }
             <button class="btn btn-primary sm" (click)="publishStatus()" [disabled]="!dirty() || savingStatus()">
               <pd-icon name="send" [size]="14" /> {{ savingStatus() ? 'Publicando…' : 'Publicar para el paciente' }}
             </button>
@@ -168,12 +166,20 @@
           </div>
           <div class="tab-body">
             @switch (tab()) {
-              @case ('tareas') { <pd-detail-tasks [journey]="j" (updated)="onJourneyUpdated($event)" /> }
-              @case ('instrucciones') { <pd-detail-instructions [journey]="j" (updated)="onJourneyUpdated($event)" /> }
-              @case ('documentos') { <pd-detail-documents [journey]="j" /> }
-              @case ('citas') { <pd-detail-appointments [journey]="j" (updated)="onJourneyUpdated($event)" /> }
-              @case ('seguimiento') { <pd-detail-followup [checkins]="checkins()" [patientName]="p.firstName" /> }
               @case ('consultas') { <pd-detail-inquiries [inquiries]="inquiries()" [journey]="j" [patientName]="name()" [avatarColor]="p.avatarColor" (changed)="onInquiriesChanged($event)" /> }
+              @case ('tareas') {
+                <h3 class="tab-sec">Tareas</h3>
+                <pd-detail-tasks [journey]="j" (updated)="onJourneyUpdated($event)" />
+                <h3 class="tab-sec">Indicaciones</h3>
+                <pd-detail-instructions [journey]="j" (updated)="onJourneyUpdated($event)" />
+              }
+              @case ('seguimiento') { <pd-detail-followup [checkins]="checkins()" [patientName]="p.firstName" /> }
+              @case ('citas') {
+                <h3 class="tab-sec">Citas</h3>
+                <pd-detail-appointments [journey]="j" (updated)="onJourneyUpdated($event)" />
+                <h3 class="tab-sec">Documentos</h3>
+                <pd-detail-documents [journey]="j" />
+              }
             }
           </div>
         </section>
@@ -182,7 +188,7 @@
       <aside class="side-col">
         <div class="preview-sticky">
           <div class="preview-head">
-            <span class="ph-title"><pd-icon name="smartphone" [size]="15" /> Vista del paciente</span>
+            <span class="ph-title"><pd-icon name="smartphone" [size]="15" /> Así lo ve en su móvil</span>
             @if (dirty()) { <span class="chip sm warning">Previsualización</span> } @else { <span class="chip sm success"><span class="dot"></span>En directo</span> }
           </div>
           <pd-phone-preview

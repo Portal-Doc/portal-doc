@@ -26,11 +26,14 @@ export class ShellComponent implements OnInit, OnDestroy {
   private router = inject(Router);
 
   readonly nav: NavItem[] = [
-    { path: '/', label: 'Panel', icon: 'layout-dashboard', exact: true },
+    { path: '/', label: 'Hoy', icon: 'layout-dashboard', exact: true },
     { path: '/pacientes', label: 'Pacientes', icon: 'users' },
     { path: '/consultas', label: 'Consultas', icon: 'messages-square', badge: 'inquiries' },
-    { path: '/journeys', label: 'Journeys', icon: 'route' },
-    { path: '/analytics', label: 'Analytics', icon: 'chart-column' },
+  ];
+  /** Gestión: menos frecuente, en un grupo secundario discreto. */
+  readonly navSecondary: NavItem[] = [
+    { path: '/tratamientos', label: 'Tratamientos', icon: 'route' },
+    { path: '/informes', label: 'Informes', icon: 'chart-column' },
   ];
 
   readonly collapsed = signal(false);
@@ -55,7 +58,6 @@ export class ShellComponent implements OnInit, OnDestroy {
   private subs = new Subscription();
   private pollId?: ReturnType<typeof setInterval>;
 
-  readonly isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   readonly fullName = fullName;
 
   ngOnInit(): void {

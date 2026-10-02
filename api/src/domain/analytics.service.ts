@@ -8,9 +8,9 @@ const MINUTES_PER_CALL = 7;
 
 const INSIGHTS: Record<InquiryCategory, string> = {
   treatment: 'Los pacientes preguntan cuánto dura esta fase: muestra un plazo estimado y avisa automáticamente al terminar.',
-  billing: 'Concentra dudas de pago: añade el desglose y las opciones de financiación como instrucción de la etapa.',
+  billing: 'Concentra dudas de pago: añade el desglose y las opciones de financiación como indicación de la etapa.',
   appointment: 'Muchas consultas son de citas: activa recordatorios y permite proponer cambio de cita desde la app.',
-  symptom: 'Picos de síntomas en esta etapa: refuerza las instrucciones de cuidados y «qué es normal».',
+  symptom: 'Picos de síntomas en esta etapa: refuerza las indicaciones de cuidados y «qué es normal».',
   documents: 'Dudas sobre documentos: deja disponibles informes y justificantes al cerrar la etapa.',
   other: 'Consultas variadas: revisa si falta información general (horarios, parking, contacto).',
 };

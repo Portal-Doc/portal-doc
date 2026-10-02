@@ -7,12 +7,11 @@ import { ToastService } from '../../core/toast.service';
 import { CreatePatientDto } from '../../core/models';
 import { errorMessage, fromDateInput } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
-import { AvatarComponent } from '../../shared/avatar.component';
 
 @Component({
   selector: 'pd-new-patient-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, IconComponent, AvatarComponent],
+  imports: [FormsModule, IconComponent],
   template: `
     <div class="overlay" (mousedown)="onBackdrop($event)">
       <form class="modal np" (ngSubmit)="submit()" #f="ngForm" role="dialog" aria-modal="true" aria-labelledby="np-title">
@@ -20,7 +19,7 @@ import { AvatarComponent } from '../../shared/avatar.component';
           <div class="np-icon"><pd-icon name="user-plus" [size]="20" /></div>
           <div>
             <h2 id="np-title">Nuevo paciente</h2>
-            <p>Elige el journey y el paciente recibirá su portal con la primera etapa ya explicada.</p>
+            <p>Elige su tratamiento y le llegará el acceso a su portal.</p>
           </div>
           <button type="button" class="btn btn-ghost icon-only sm" (click)="closed.emit()" aria-label="Cerrar"><pd-icon name="x" [size]="18" /></button>
         </div>
@@ -35,12 +34,6 @@ import { AvatarComponent } from '../../shared/avatar.component';
               <label for="np-last">Apellidos</label>
               <input id="np-last" class="input" name="lastName" [(ngModel)]="model.lastName" required placeholder="Martínez Soler" />
             </div>
-          </div>
-          <div class="grid-3">
-            <div class="field">
-              <label for="np-birth">Fecha de nacimiento</label>
-              <input id="np-birth" class="input" type="date" name="birthDate" [(ngModel)]="birth" required />
-            </div>
             <div class="field">
               <label for="np-phone">Teléfono</label>
               <input id="np-phone" class="input" type="tel" name="phone" [(ngModel)]="model.phone" required placeholder="600 123 456" />
@@ -52,20 +45,17 @@ import { AvatarComponent } from '../../shared/avatar.component';
           </div>
 
           <div class="field">
-            <span class="label">Journey de tratamiento</span>
+            <span class="label">Tratamiento</span>
             @if (!store.templates().length) {
               <div class="tpl-grid">
-                @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton" style="height: 58px"></div> }
+                @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton" style="height: 52px"></div> }
               </div>
             } @else {
-              <div class="tpl-grid" role="radiogroup">
+              <div class="tpl-grid" role="radiogroup" aria-label="Tratamiento">
                 @for (t of store.templates(); track t.id) {
                   <button type="button" class="tpl" role="radio" [attr.aria-checked]="model.templateId === t.id" [class.sel]="model.templateId === t.id" (click)="model.templateId = t.id" [style.--c]="t.color">
                     <span class="tpl-ic"><pd-icon [name]="t.icon" [size]="17" /></span>
-                    <span class="tpl-text">
-                      <span class="tpl-name">{{ t.name }}</span>
-                      <span class="tpl-meta">{{ t.specialty }} · {{ t.stages.length }} etapas</span>
-                    </span>
+                    <span class="tpl-name">{{ t.name }}</span>
                     @if (model.templateId === t.id) { <pd-icon name="circle-check" [size]="17" class="tpl-check" /> }
                   </button>
                 }
@@ -73,17 +63,26 @@ import { AvatarComponent } from '../../shared/avatar.component';
             }
           </div>
 
-          <div class="field">
-            <label for="np-pro">Profesional responsable</label>
-            <div class="pro-row">
-              @if (selectedPro(); as p) { <pd-avatar [name]="p.name" [label]="p.initials" [color]="p.color" [size]="30" /> }
-              <select id="np-pro" class="select" name="professionalId" [(ngModel)]="model.professionalId" (ngModelChange)="proId.set($event)" required>
-                @for (p of store.professionals(); track p.id) {
-                  <option [value]="p.id">{{ p.name }} — {{ p.role }}</option>
-                }
-              </select>
+          <button type="button" class="more-toggle" (click)="more.set(!more())" [attr.aria-expanded]="more()">
+            <pd-icon [name]="more() ? 'chevron-up' : 'chevron-down'" [size]="14" /> Más datos
+          </button>
+          @if (more()) {
+            <div class="grid-2 more">
+              <div class="field">
+                <label for="np-birth">Fecha de nacimiento <span class="subtle">(opcional)</span></label>
+                <input id="np-birth" class="input" type="date" name="birthDate" [(ngModel)]="birth" />
+              </div>
+              <div class="field">
+                <label for="np-pro">Profesional responsable</label>
+                <select id="np-pro" class="select" name="professionalId" [(ngModel)]="model.professionalId">
+                  <option value="">{{ store.me() ? 'Yo (' + store.me()!.name + ')' : 'Yo' }}</option>
+                  @for (p of otherPros(); track p.id) {
+                    <option [value]="p.id">{{ p.name }}</option>
+                  }
+                </select>
+              </div>
             </div>
-          </div>
+          }
 
           @if (error()) {
             <div class="chip danger np-error"><pd-icon name="circle-alert" [size]="14" /> {{ error() }}</div>
@@ -91,7 +90,6 @@ import { AvatarComponent } from '../../shared/avatar.component';
         </div>
 
         <div class="modal-foot">
-          <span class="muted small foot-hint"><pd-icon name="shield-check" [size]="14" /> Recibirá el acceso por email</span>
           <button type="button" class="btn btn-secondary" (click)="closed.emit()">Cancelar</button>
           <button type="submit" class="btn btn-primary" [disabled]="saving() || !f.valid || !model.templateId">
             @if (saving()) { Creando… } @else { <pd-icon name="check" [size]="16" /> Crear paciente }
@@ -108,14 +106,13 @@ import { AvatarComponent } from '../../shared/avatar.component';
     .tpl:hover { border-color: var(--border-strong); background: var(--surface-2); }
     .tpl.sel { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); background: color-mix(in srgb, var(--c) 5%, white); }
     .tpl-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, white); flex-shrink: 0; }
-    .tpl-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
-    .tpl-name { font-weight: 600; font-size: 13px; }
-    .tpl-meta { font-size: 11.5px; color: var(--text-2); }
+    .tpl-name { font-weight: 600; font-size: 13px; flex: 1; min-width: 0; line-height: 1.3; }
     .tpl-check { color: var(--c); }
-    .pro-row { display: flex; gap: 10px; align-items: center; }
+    .more-toggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; padding: 0; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+    .more-toggle:hover { color: var(--primary); }
+    .more { animation: pop-in .16s var(--ease); }
     .np-error { align-self: flex-start; height: auto; padding: 6px 10px; }
-    .foot-hint { margin-right: auto; display: inline-flex; align-items: center; gap: 6px; }
-    @media (max-width: 640px) { .tpl-grid { grid-template-columns: 1fr; } .foot-hint { display: none; } }
+    @media (max-width: 640px) { .tpl-grid { grid-template-columns: 1fr; } }
   `,
 })
 export class NewPatientModalComponent implements OnInit {
@@ -125,17 +122,16 @@ export class NewPatientModalComponent implements OnInit {
   private router = inject(Router);
   readonly closed = output<void>();
 
-  model: Omit<CreatePatientDto, 'birthDate'> = { firstName: '', lastName: '', phone: '', email: '', templateId: '', professionalId: '' };
+  /** professionalId vacío = el usuario de la sesión (lo resuelve la API). */
+  model: Required<Omit<CreatePatientDto, 'birthDate'>> = { firstName: '', lastName: '', phone: '', email: '', templateId: '', professionalId: '' };
   birth = '';
   readonly saving = signal(false);
   readonly error = signal('');
-  readonly proId = signal('');
-  readonly selectedPro = computed(() => this.store.professional(this.proId()));
+  readonly more = signal(false);
+  readonly otherPros = computed(() => this.store.professionals().filter((p) => p.id !== this.store.me()?.id));
 
   ngOnInit(): void {
     if (!this.store.templates().length) this.store.refreshTemplates();
-    this.model.professionalId = this.store.me()?.id ?? this.store.professionals()[0]?.id ?? '';
-    this.proId.set(this.model.professionalId);
     this.model.templateId = this.store.templates()[0]?.id ?? '';
   }
 
@@ -148,14 +144,16 @@ export class NewPatientModalComponent implements OnInit {
 
   submit(): void {
     if (!this.model.templateId) this.model.templateId = this.store.templates()[0]?.id ?? '';
-    const birthDate = fromDateInput(this.birth);
-    if (!birthDate) { this.error.set('Indica una fecha de nacimiento válida.'); return; }
     this.saving.set(true);
     this.error.set('');
-    this.api.createPatient({ ...this.model, birthDate }).subscribe({
+    this.api.createPatient({
+      ...this.model,
+      professionalId: this.model.professionalId || undefined,
+      birthDate: fromDateInput(this.birth),
+    }).subscribe({
       next: (p) => {
         this.saving.set(false);
-        this.toast.success(`${p.firstName} ${p.lastName} ya tiene su journey activo`);
+        this.toast.success(`${p.firstName} ${p.lastName} ya tiene su tratamiento activo`);
         this.store.patientsVersion.update((v) => v + 1);
         this.store.refreshTemplates();
         this.closed.emit();

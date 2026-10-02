@@ -1,4 +1,4 @@
-import { Actor, ActivityEvent, Inquiry, InquiryCategory, Instruction, Patient, PatientDocument } from './models';
+import { Actor, Inquiry, InquiryCategory, Instruction, Patient, PatientDocument } from './models';
 
 const LOCALE = 'es-ES';
 
@@ -79,15 +79,6 @@ export function timeAgo(iso?: string | null): string {
   return months === 1 ? 'hace 1 mes' : `hace ${months} meses`;
 }
 
-export function age(birth?: string | null): number | null {
-  const x = d(birth);
-  if (!x) return null;
-  const now = new Date();
-  let a = now.getFullYear() - x.getFullYear();
-  if (now.getMonth() < x.getMonth() || (now.getMonth() === x.getMonth() && now.getDate() < x.getDate())) a--;
-  return a;
-}
-
 export function greeting(now = new Date()): string {
   const h = now.getHours();
   if (h < 13) return 'Buenos días';
@@ -106,13 +97,6 @@ export function toDateInput(iso?: string | null): string {
   if (!x) return '';
   const p = (n: number) => String(n).padStart(2, '0');
   return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
-}
-
-export function toDateTimeInput(iso?: string | null): string {
-  const x = d(iso);
-  if (!x) return '';
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${toDateInput(iso)}T${p(x.getHours())}:${p(x.getMinutes())}`;
 }
 
 export function fromDateInput(v: string): string | undefined {
@@ -140,12 +124,6 @@ export const ACTOR_PATIENT_VIEW: Record<Actor, string> = {
   clinic: 'Lo tiene la clínica',
   patient: 'Te toca a ti',
   none: 'No tienes que hacer nada',
-};
-
-export const ATTENTION_LABEL: Record<Patient['attention'], string> = {
-  high: 'Atención alta',
-  low: 'Seguimiento',
-  none: 'Sin alertas',
 };
 
 export const CATEGORY_LABEL: Record<InquiryCategory, string> = {
@@ -178,13 +156,6 @@ export const STATUS_LABEL: Record<Inquiry['status'], string> = {
   closed: 'Cerrada',
 };
 
-export const INSTRUCTION_CATEGORY_LABEL: Record<Instruction['category'], string> = {
-  preparation: 'Preparación',
-  aftercare: 'Cuidados posteriores',
-  medication: 'Medicación',
-  general: 'General',
-};
-
 export const INSTRUCTION_CATEGORY_ICON: Record<Instruction['category'], string> = {
   preparation: 'clipboard-list',
   aftercare: 'heart-pulse',
@@ -206,21 +177,6 @@ export const DOC_STATUS_LABEL: Record<PatientDocument['status'], string> = {
   received: 'Recibido',
   available: 'Compartido',
 };
-
-export const ACTIVITY_ICON: Record<ActivityEvent['type'], string> = {
-  stage_advanced: 'arrow-right',
-  inquiry_created: 'message-square',
-  inquiry_answered: 'reply',
-  checkin_flagged: 'triangle-alert',
-  checkin: 'activity',
-  action_done: 'circle-check',
-  document_received: 'file-check',
-  status_updated: 'pencil',
-};
-
-export function pluralize(n: number, one: string, many: string): string {
-  return `${fmtNumber(n)} ${n === 1 ? one : many}`;
-}
 
 /** Mensaje legible de un error HTTP de la API ({ statusCode, message }). */
 export function errorMessage(e: unknown, fallback: string): string {

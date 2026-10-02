@@ -15,7 +15,6 @@ import { AvatarComponent } from '../../shared/avatar.component';
   imports: [FormsModule, NgTemplateOutlet, IconComponent, AvatarComponent],
   template: `
     <div class="top">
-      <span class="muted small">{{ upcoming().length }} próximas · {{ past().length }} anteriores</span>
       @if (!formOpen()) {
         <button class="btn btn-primary sm" (click)="openForm()"><pd-icon name="calendar-plus" [size]="15" /> Nueva cita</button>
       }
@@ -24,7 +23,7 @@ import { AvatarComponent } from '../../shared/avatar.component';
     @if (formOpen()) {
       <form class="form card" (ngSubmit)="save()">
         <div class="grid-3">
-          <div class="field" style="grid-column: span 2">
+          <div class="field">
             <label for="ap-title">Motivo</label>
             <input id="ap-title" class="input" name="title" [(ngModel)]="title" required placeholder="Revisión de cicatrización" />
           </div>
@@ -33,26 +32,33 @@ import { AvatarComponent } from '../../shared/avatar.component';
             <input id="ap-date" class="input" type="datetime-local" name="date" [(ngModel)]="date" required />
           </div>
           <div class="field">
-            <label for="ap-dur">Duración</label>
-            <select id="ap-dur" class="select" name="dur" [(ngModel)]="duration">
-              @for (d of durations; track d) { <option [ngValue]="d">{{ d }} min</option> }
-            </select>
-          </div>
-          <div class="field">
-            <label for="ap-pro">Profesional</label>
-            <select id="ap-pro" class="select" name="pro" [(ngModel)]="professionalId">
-              @for (p of store.professionals(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
-            </select>
-          </div>
-          <div class="field">
             <label for="ap-loc">Lugar</label>
             <input id="ap-loc" class="input" name="loc" [(ngModel)]="location" placeholder="Gabinete 2" />
           </div>
         </div>
-        <div class="field">
-          <label for="ap-prep">Preparación para el paciente <span class="subtle">(opcional)</span></label>
-          <input id="ap-prep" class="input" name="prep" [(ngModel)]="preparation" placeholder="Ven 10 minutos antes y trae tu DNI" />
-        </div>
+        <button type="button" class="more-toggle" (click)="more.set(!more())" [attr.aria-expanded]="more()">
+          <pd-icon [name]="more() ? 'chevron-up' : 'chevron-down'" [size]="14" /> Más opciones
+        </button>
+        @if (more()) {
+          <div class="grid-3">
+            <div class="field">
+              <label for="ap-dur">Duración</label>
+              <select id="ap-dur" class="select" name="dur" [(ngModel)]="duration">
+                @for (d of durations; track d) { <option [ngValue]="d">{{ d }} min</option> }
+              </select>
+            </div>
+            <div class="field">
+              <label for="ap-pro">Profesional</label>
+              <select id="ap-pro" class="select" name="pro" [(ngModel)]="professionalId">
+                @for (p of store.professionals(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+              </select>
+            </div>
+            <div class="field">
+              <label for="ap-prep">Preparación</label>
+              <input id="ap-prep" class="input" name="prep" [(ngModel)]="preparation" placeholder="Ven 10 minutos antes" />
+            </div>
+          </div>
+        }
         <div class="form-foot">
           <button type="button" class="btn btn-ghost sm" (click)="formOpen.set(false)">Cancelar</button>
           <button type="submit" class="btn btn-primary sm" [disabled]="saving() || !title.trim() || !date">{{ saving() ? 'Guardando…' : 'Programar cita' }}</button>
@@ -90,9 +96,11 @@ import { AvatarComponent } from '../../shared/avatar.component';
     </ng-template>
   `,
   styles: `
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .top { display: flex; justify-content: flex-end; margin-bottom: 4px; }
     .form { padding: 16px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; background: var(--surface-2); animation: pop-in .18s var(--ease); }
     .form-foot { display: flex; justify-content: flex-end; gap: 8px; }
+    .more-toggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; padding: 0; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+    .more-toggle:hover { color: var(--primary); }
     .sec { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); margin: 14px 0 8px; font-family: var(--font-body); }
     .appt { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); margin-bottom: 8px; }
     .appt.past { opacity: .7; .date-tile { background: var(--surface-3); color: var(--text-2); } }
@@ -113,6 +121,7 @@ export class DetailAppointmentsComponent {
   readonly updated = output<PatientJourney>();
 
   readonly formOpen = signal(false);
+  readonly more = signal(false);
   readonly saving = signal(false);
   readonly durations = [15, 30, 45, 60, 90, 120];
   title = '';
@@ -137,6 +146,7 @@ export class DetailAppointmentsComponent {
   openForm(): void {
     this.professionalId = this.journey().professionalId;
     this.location = this.journey().appointments.at(-1)?.location ?? 'Gabinete 1';
+    this.more.set(false);
     this.formOpen.set(true);
   }
 

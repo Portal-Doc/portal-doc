@@ -39,8 +39,8 @@ export class PatientsController {
   }
 
   @Post()
-  create(@Body() body: CreatePatientBody) {
-    return this.patients.create(body);
+  create(@Body() body: CreatePatientBody, @CurrentUser() u: TokenPayload) {
+    return this.patients.create(body, u.sub);
   }
 
   @Get(':id')

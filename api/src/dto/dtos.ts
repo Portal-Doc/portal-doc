@@ -54,11 +54,11 @@ export class UpdateStatusBody {
 export class CreatePatientBody {
   @ApiProperty() @IsString() @MinLength(1) firstName!: string;
   @ApiProperty() @IsString() @MinLength(1) lastName!: string;
-  @ApiProperty({ example: '1985-04-12' }) @IsISO8601() birthDate!: string;
+  @ApiPropertyOptional({ example: '1985-04-12' }) @IsOptional() @IsISO8601() birthDate?: string;
   @ApiProperty() @IsString() phone!: string;
   @ApiProperty() @IsEmail() email!: string;
   @ApiProperty() @IsString() templateId!: string;
-  @ApiProperty() @IsString() professionalId!: string;
+  @ApiPropertyOptional({ description: 'Si falta, se usa el profesional de la sesión' }) @IsOptional() @IsString() professionalId?: string;
 }
 
 export class CreateInstructionBody {

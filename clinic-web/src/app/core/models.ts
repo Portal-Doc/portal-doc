@@ -128,7 +128,7 @@ export interface Patient {
   id: string;
   firstName: string;
   lastName: string;
-  birthDate: ISODate;
+  birthDate?: ISODate;
   phone: string;
   email: string;
   avatarColor: string;
@@ -244,11 +244,12 @@ export interface UpdateStatusDto {
 export interface CreatePatientDto {
   firstName: string;
   lastName: string;
-  birthDate: ISODate;
+  birthDate?: ISODate;
   phone: string;
   email: string;
   templateId: string;
-  professionalId: string;
+  /** Opcional: si falta, la API asigna el profesional de la sesión */
+  professionalId?: string;
 }
 export interface CreateInstructionDto {
   title: string;

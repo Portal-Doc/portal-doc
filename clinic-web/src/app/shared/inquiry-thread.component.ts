@@ -18,7 +18,7 @@ import { AvatarComponent } from './avatar.component';
     <div class="thread" #scroller>
       <div class="opened">
         <span class="op-ic" [class]="'c-' + inquiry().category"><pd-icon [name]="catIcon[inquiry().category]" [size]="14" /></span>
-        <span class="op-text">Consulta estructurada · <strong>{{ catLabel[inquiry().category] }}</strong> · {{ inquiry().reason }}
+        <span class="op-text"><strong>{{ catLabel[inquiry().category] }}</strong> · {{ inquiry().reason }}
           @if (inquiry().severity != null) { · intensidad <strong [class.sev-bad]="inquiry().severity! >= 7">{{ inquiry().severity }}/10</strong> }
         </span>
         <span class="op-when">{{ fmtDateTime(inquiry().createdAt) }}</span>
