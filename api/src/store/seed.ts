@@ -522,14 +522,16 @@ function buildInquiries(patients: Database['patients'], journeys: PatientJourney
     const stage = (k % 3 !== 0 && biased.length ? biased : doneStages)[k % (k % 3 !== 0 && biased.length ? biased.length : doneStages.length)];
     const u = ((k * 37) % 80) / 80; // más volumen reciente: adopción creciente del portal
     const h = Math.round(24 * (7 + 77 * Math.pow(u, 1.3))) + (k % 9);
+    const ageH = (now() - Date.parse(j.startedAt)) / 3_600_000;
+    const hh = Math.min(h, Math.max(12, ageH - 10 - (k % 7) * 4));
     const responseH = 0.5 + ((k * 13) % 9) / 2;
     add(
       p.firstName,
       cat,
       reasonsByCategory[cat][k % reasonsByCategory[cat].length],
       [
-        { from: 'patient', text: pair[0], hoursAgo: h },
-        { from: 'clinic', authorId: k % 3 === 0 ? 'pro-4' : j.professionalId, text: pair[1], hoursAgo: h - responseH },
+        { from: 'patient', text: pair[0], hoursAgo: hh },
+        { from: 'clinic', authorId: k % 3 === 0 ? 'pro-4' : j.professionalId, text: pair[1], hoursAgo: hh - responseH },
       ],
       'closed',
       cat === 'symptom' ? 2 + (k % 5) : undefined,

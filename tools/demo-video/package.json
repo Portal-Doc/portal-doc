@@ -1,0 +1,14 @@
+{
+  "name": "portal-doc-demo-video",
+  "version": "1.0.0",
+  "description": "Grabación de vídeos demo con subtítulos",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "clinic": "node clinic-demo.mjs",
+    "patient": "node patient-demo.mjs",
+    "all": "node clinic-demo.mjs && node patient-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}
