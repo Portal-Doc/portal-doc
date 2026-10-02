@@ -1,0 +1,14 @@
+{
+  "name": "portal-doc",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Portal Doc — la capa de experiencia que acompaña al paciente durante todo su tratamiento",
+  "scripts": {
+    "sync:models": "cp shared/models.ts api/src/domain/models.ts && cp shared/models.ts patient-app/src/app/core/models.ts && cp shared/models.ts clinic-web/src/app/core/models.ts",
+    "install:all": "npm --prefix api i && npm --prefix patient-app i && npm --prefix clinic-web i",
+    "dev:api": "npm --prefix api run start:dev",
+    "dev:patient": "npm --prefix patient-app start",
+    "dev:clinic": "npm --prefix clinic-web start",
+    "build:all": "npm --prefix api run build && npm --prefix patient-app run build && npm --prefix clinic-web run build"
+  }
+}

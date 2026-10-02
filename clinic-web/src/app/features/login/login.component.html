@@ -1,0 +1,92 @@
+<div class="login">
+  <section class="form-side">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0F766E"/><path d="M10 22.5V9.5h6.5a5 5 0 0 1 0 10H13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22.5" cy="22.5" r="2.3" fill="#5EEAD4"/></svg>
+      <span class="product">Portal Doc</span>
+      <span class="pro">Profesional</span>
+    </div>
+
+    <div class="form-wrap">
+      <h1>Accede a tu clínica</h1>
+      <p class="lead">Gestiona los journeys de tus pacientes y responde sus consultas desde un único lugar.</p>
+
+      <form (ngSubmit)="submit()" class="form" novalidate>
+        <div class="field">
+          <label for="email">Email profesional</label>
+          <div class="input-icon">
+            <pd-icon name="mail" [size]="16" />
+            <input id="email" class="input lg" type="email" name="email" [(ngModel)]="email" autocomplete="username" placeholder="nombre@clinica.es" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="password">Contraseña</label>
+            <a class="forgot" href="#" (click)="$event.preventDefault()">¿La has olvidado?</a>
+          </div>
+          <div class="input-icon">
+            <pd-icon name="lock" [size]="16" />
+            <input id="password" class="input lg" [type]="showPass() ? 'text' : 'password'" name="password" [(ngModel)]="password" autocomplete="current-password" placeholder="••••••••" />
+            <button type="button" class="eye" (click)="showPass.set(!showPass())" [attr.aria-label]="showPass() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+              <pd-icon [name]="showPass() ? 'eye-off' : 'eye'" [size]="16" />
+            </button>
+          </div>
+        </div>
+
+        @if (error()) {
+          <div class="err" role="alert"><pd-icon name="circle-alert" [size]="16" /> {{ error() }}</div>
+        }
+
+        <button class="btn btn-primary lg block" type="submit" [disabled]="loading()">
+          @if (loading()) { <span class="spinner"></span> Entrando… } @else { Entrar <pd-icon name="arrow-right" [size]="16" /> }
+        </button>
+      </form>
+
+      <button type="button" class="demo" (click)="fillDemo()">
+        <span class="demo-badge"><pd-icon name="sparkles" [size]="14" /> Acceso demo</span>
+        <span class="demo-text">
+          <span>elena.lopez&#64;clinicamediterranea.es</span>
+          <span class="muted">Contraseña: <strong>demo</strong></span>
+        </span>
+      </button>
+    </div>
+
+    <footer class="foot">
+      <span>© {{ year }} Portal Doc</span>
+      <span class="sep">·</span>
+      <span>Datos cifrados y alojados en la UE</span>
+    </footer>
+  </section>
+
+  <section class="brand-side" aria-hidden="true">
+    <div class="glow"></div>
+    <div class="brand-content">
+      <span class="kicker"><pd-icon name="route" [size]="14" /> La capa de experiencia del tratamiento</span>
+      <h2>Reduce la incertidumbre del paciente y el trabajo administrativo de seguimiento</h2>
+      <p>Tu clínica conoce el proceso; tu paciente, no. Portal Doc estructura cada journey y le mantiene informado en cada etapa, sin llamadas ni WhatsApps repetitivos.</p>
+
+      <div class="mock">
+        <div class="mock-card">
+          <div class="mock-top">
+            <span class="mock-label">Ahora mismo</span>
+            <span class="mock-chip"><span class="dot"></span>Lo tiene la clínica</span>
+          </div>
+          <div class="mock-title">El Dr. Ruiz está revisando tu escáner 3D</div>
+          <div class="mock-sub">Recibirás tu plan de tratamiento en 2–3 días</div>
+          <div class="mock-steps">
+            <span class="done"></span><span class="done"></span><span class="cur"></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="mock-float">
+          <pd-icon name="phone-off" [size]="16" />
+          <div><strong>−38 %</strong><span>llamadas de seguimiento</span></div>
+        </div>
+      </div>
+
+      <ul class="points">
+        <li><pd-icon name="circle-check" [size]="16" /> Journeys por tratamiento con etapas claras</li>
+        <li><pd-icon name="circle-check" [size]="16" /> Consultas estructuradas, priorizadas por urgencia</li>
+        <li><pd-icon name="circle-check" [size]="16" /> Analítica de los puntos de fricción del proceso</li>
+      </ul>
+    </div>
+  </section>
+</div>

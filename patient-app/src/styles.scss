@@ -1,0 +1,1096 @@
+/* ==========================================================================
+   Portal Doc — App del paciente · sistema visual global
+   ========================================================================== */
+
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/flex-utils.css';
+@import '@ionic/angular/css/display.css';
+@import '@ionic/angular/css/text-alignment.css';
+
+/* ---------- Tokens ---------- */
+:root {
+  color-scheme: light;
+
+  --pd-ink: #0b2230;
+  --pd-ink-2: #1d3644;
+  --pd-text-2: #5b6b73;
+  --pd-text-3: #8a989f;
+  --pd-primary: #0f766e;
+  --pd-primary-hover: #115e59;
+  --pd-primary-soft: #ccfbf1;
+  --pd-primary-softer: #f0fdfa;
+  --pd-accent: #14b8a6;
+  --pd-bg: #f4f7f6;
+  --pd-surface: #ffffff;
+  --pd-surface-2: #f8faf9;
+  --pd-border: #e3eae8;
+  --pd-border-strong: #d3dcda;
+
+  --pd-clinic: #0f766e;
+  --pd-clinic-bg: #ccfbf1;
+  --pd-patient: #b45309;
+  --pd-patient-strong: #f59e0b;
+  --pd-patient-bg: #fef3c7;
+  --pd-none: #15803d;
+  --pd-none-strong: #16a34a;
+  --pd-none-bg: #dcfce7;
+  --pd-danger: #dc2626;
+  --pd-danger-bg: #fee2e2;
+
+  --pd-font-title: 'Plus Jakarta Sans', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --pd-font-text: 'Inter', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  --pd-r-sm: 12px;
+  --pd-r-md: 16px;
+  --pd-r-lg: 20px;
+  --pd-r-xl: 24px;
+
+  --pd-shadow-sm: 0 1px 2px rgba(11, 34, 48, 0.04), 0 2px 8px -2px rgba(11, 34, 48, 0.06);
+  --pd-shadow: 0 1px 2px rgba(11, 34, 48, 0.04), 0 12px 32px -16px rgba(11, 34, 48, 0.16);
+  --pd-shadow-lg: 0 2px 6px rgba(11, 34, 48, 0.05), 0 24px 48px -20px rgba(11, 34, 48, 0.28);
+  --pd-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ---------- Ionic ---------- */
+  --ion-font-family: var(--pd-font-text);
+  --ion-background-color: var(--pd-bg);
+  --ion-background-color-rgb: 244, 247, 246;
+  --ion-text-color: var(--pd-ink);
+  --ion-text-color-rgb: 11, 34, 48;
+  --ion-border-color: var(--pd-border);
+  --ion-item-background: var(--pd-surface);
+  --ion-toolbar-background: var(--pd-bg);
+  --ion-toolbar-border-color: transparent;
+  --ion-toolbar-color: var(--pd-ink);
+  --ion-tab-bar-background: rgba(255, 255, 255, 0.86);
+  --ion-tab-bar-border-color: var(--pd-border);
+  --ion-tab-bar-color: #8a989f;
+  --ion-tab-bar-color-selected: var(--pd-primary);
+  --ion-placeholder-color: #9aa7ad;
+
+  --ion-color-primary: #0f766e;
+  --ion-color-primary-rgb: 15, 118, 110;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #115e59;
+  --ion-color-primary-tint: #27847c;
+
+  --ion-color-secondary: #14b8a6;
+  --ion-color-secondary-rgb: 20, 184, 166;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #12a292;
+  --ion-color-secondary-tint: #2cbfb0;
+
+  --ion-color-tertiary: #0b2230;
+  --ion-color-tertiary-rgb: 11, 34, 48;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #0a1e2a;
+  --ion-color-tertiary-tint: #233845;
+
+  --ion-color-success: #16a34a;
+  --ion-color-success-rgb: 22, 163, 74;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #138f41;
+  --ion-color-success-tint: #2dac5c;
+
+  --ion-color-warning: #f59e0b;
+  --ion-color-warning-rgb: 245, 158, 11;
+  --ion-color-warning-contrast: #0b2230;
+  --ion-color-warning-contrast-rgb: 11, 34, 48;
+  --ion-color-warning-shade: #d88b0a;
+  --ion-color-warning-tint: #f6a823;
+
+  --ion-color-danger: #dc2626;
+  --ion-color-danger-rgb: 220, 38, 38;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #c22121;
+  --ion-color-danger-tint: #e03c3c;
+
+  --ion-color-dark: #0b2230;
+  --ion-color-dark-rgb: 11, 34, 48;
+  --ion-color-dark-contrast: #ffffff;
+  --ion-color-dark-contrast-rgb: 255, 255, 255;
+  --ion-color-dark-shade: #0a1e2a;
+  --ion-color-dark-tint: #233845;
+
+  --ion-color-medium: #5b6b73;
+  --ion-color-medium-rgb: 91, 107, 115;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #505e65;
+  --ion-color-medium-tint: #6b7a81;
+
+  --ion-color-light: #f4f7f6;
+  --ion-color-light-rgb: 244, 247, 246;
+  --ion-color-light-contrast: #0b2230;
+  --ion-color-light-contrast-rgb: 11, 34, 48;
+  --ion-color-light-shade: #d7d9d8;
+  --ion-color-light-tint: #f5f8f7;
+}
+
+html,
+body {
+  font-family: var(--pd-font-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--pd-bg);
+  color: var(--pd-ink);
+}
+
+h1,
+h2,
+h3,
+h4,
+.pd-title {
+  font-family: var(--pd-font-title);
+  letter-spacing: -0.02em;
+  color: var(--pd-ink);
+  margin: 0;
+}
+
+/* ---------- Boot ---------- */
+.pd-boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--pd-bg);
+
+  svg {
+    animation: pd-breathe 1.6s var(--pd-ease) infinite;
+    filter: drop-shadow(0 16px 32px rgba(15, 118, 110, 0.35));
+  }
+}
+
+/* ==========================================================================
+   Marco de dispositivo (demo en escritorio > 640px)
+   ========================================================================== */
+.pd-stage,
+.pd-device,
+.pd-device__screen {
+  position: absolute;
+  inset: 0;
+}
+
+.pd-stage__brand,
+.pd-device__island,
+.pd-device__status,
+.pd-device__home,
+.pd-device__buttons {
+  display: none;
+}
+
+.pd-device__screen {
+  overflow: hidden;
+}
+
+@media (min-width: 641px) {
+  .pd-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(32px, 6vw, 96px);
+    padding: 24px;
+    overflow: auto;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(20, 184, 166, 0.22), transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, rgba(15, 118, 110, 0.28), transparent 60%),
+      linear-gradient(160deg, #0b2230 0%, #0d2f3a 55%, #0b2a33 100%);
+  }
+
+  .pd-stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    pointer-events: none;
+  }
+
+  .pd-stage__brand {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 300px;
+    color: #e6f4f1;
+    position: relative;
+    z-index: 1;
+    animation: pd-fade-up 0.8s var(--pd-ease) both;
+
+    .pd-stage__logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--pd-font-title);
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 34px;
+      line-height: 1.12;
+      font-weight: 800;
+    }
+
+    p {
+      margin: 0;
+      color: rgba(230, 244, 241, 0.72);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .pd-stage__tag {
+      align-self: flex-start;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(20, 184, 166, 0.16);
+      border: 1px solid rgba(94, 234, 212, 0.25);
+      color: #99f6e4;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    ul {
+      list-style: none;
+      margin: 6px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+      font-size: 14px;
+      color: rgba(230, 244, 241, 0.85);
+
+      li {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      li::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #5eead4;
+        box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.15);
+      }
+    }
+  }
+
+  @media (max-width: 920px) {
+    .pd-stage__brand {
+      display: none;
+    }
+  }
+
+  .pd-device {
+    position: relative;
+    inset: auto;
+    flex: 0 0 auto;
+    width: 390px;
+    height: 844px;
+    border-radius: 58px;
+    padding: 0;
+    background: #0a0f12;
+    box-shadow:
+      0 0 0 2px #2a3439,
+      0 0 0 7px #11181c,
+      0 0 0 8px #3b474d,
+      0 50px 100px -30px rgba(0, 0, 0, 0.7),
+      0 30px 60px -30px rgba(0, 0, 0, 0.6);
+    transform: translateZ(0);
+    animation: pd-device-in 0.9s var(--pd-ease) both;
+  }
+
+  @media (max-height: 900px) {
+    .pd-device {
+      scale: 0.92;
+    }
+  }
+
+  @media (max-height: 820px) {
+    .pd-device {
+      scale: 0.84;
+    }
+  }
+
+  @media (max-height: 740px) {
+    .pd-device {
+      scale: 0.76;
+    }
+  }
+
+  @media (max-height: 660px) {
+    .pd-device {
+      scale: 0.68;
+    }
+  }
+
+  .pd-device__screen {
+    position: absolute;
+    inset: 0;
+    border-radius: 56px;
+    overflow: hidden;
+    background: var(--pd-bg);
+    transform: translateZ(0);
+    isolation: isolate;
+
+    /* safe areas simuladas del iPhone */
+    --ion-safe-area-top: 50px;
+    --ion-safe-area-bottom: 22px;
+    --ion-safe-area-left: 0px;
+    --ion-safe-area-right: 0px;
+
+    /* dentro del marco, los modales siempre a ancho completo (no "tablet") */
+    ion-modal:not(.modal-sheet) {
+      --width: 100%;
+      --height: 100%;
+      --border-radius: 0;
+    }
+
+    ion-modal.modal-sheet {
+      --width: 100%;
+      --height: calc(100% - (var(--ion-safe-area-top) + 10px));
+    }
+  }
+
+  .pd-device__island {
+    display: block;
+    position: absolute;
+    top: 11px;
+    left: 50%;
+    width: 122px;
+    height: 35px;
+    margin-left: -61px;
+    border-radius: 20px;
+    background: #000;
+    z-index: 100000;
+    pointer-events: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      right: 22px;
+      top: 12px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2b3a55, #0b0f18 70%);
+    }
+  }
+
+  .pd-device__status {
+    display: flex;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50px;
+    padding: 0 30px 0 44px;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 99999;
+    pointer-events: none;
+    color: var(--pd-ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', var(--pd-font-text);
+    font-weight: 600;
+    font-size: 16px;
+    transition: color 0.3s ease;
+
+    .pd-device__status-icons {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    svg {
+      display: block;
+      fill: currentColor;
+    }
+  }
+
+  html.pd-status-light .pd-device__status {
+    color: #fff;
+  }
+
+  .pd-device__home {
+    display: block;
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    width: 134px;
+    height: 5px;
+    margin-left: -67px;
+    border-radius: 3px;
+    background: var(--pd-ink);
+    opacity: 0.85;
+    z-index: 99999;
+    pointer-events: none;
+    transition: background 0.3s ease;
+  }
+
+  .pd-device__buttons {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      width: 4px;
+      border-radius: 2px;
+      background: #2a3439;
+    }
+
+    &::before {
+      left: -11px;
+      top: 180px;
+      height: 64px;
+      box-shadow: 0 84px 0 #2a3439;
+    }
+
+    &::after {
+      right: -11px;
+      top: 220px;
+      height: 96px;
+    }
+  }
+}
+
+/* ==========================================================================
+   Componentes Ionic: ajustes premium
+   ========================================================================== */
+ion-header.pd-header ion-toolbar {
+  --background: rgba(244, 247, 246, 0.82);
+  --border-width: 0;
+  --min-height: 48px;
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+}
+
+ion-header.pd-header.header-collapse-condense-inactive ion-toolbar,
+ion-header[collapse='condense'] ion-toolbar {
+  --background: var(--pd-bg);
+  backdrop-filter: none;
+}
+
+ion-title {
+  font-family: var(--pd-font-title);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+ion-title.title-large {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  padding-bottom: 2px;
+}
+
+ion-content {
+  --background: var(--pd-bg);
+}
+
+ion-tab-bar {
+  --border: 1px solid rgba(11, 34, 48, 0.06);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  padding-top: 4px;
+  height: calc(58px + var(--ion-safe-area-bottom, 0px));
+}
+
+ion-tab-button {
+  --color: #8a989f;
+  --color-selected: var(--pd-primary);
+  font-family: var(--pd-font-text);
+
+  ion-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    margin-top: 3px;
+  }
+
+  ion-icon {
+    font-size: 25px;
+    transition: transform 0.35s var(--pd-ease);
+  }
+
+  &.tab-selected ion-icon {
+    transform: translateY(-1px) scale(1.06);
+  }
+}
+
+ion-button {
+  --border-radius: 16px;
+  --box-shadow: none;
+  font-family: var(--pd-font-text);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+ion-button.pd-btn {
+  height: 54px;
+  font-size: 16px;
+  margin: 0;
+  --padding-start: 20px;
+  --padding-end: 20px;
+}
+
+ion-button.pd-btn[fill='solid'],
+ion-button.pd-btn:not([fill]) {
+  --box-shadow: 0 10px 24px -10px rgba(15, 118, 110, 0.55);
+}
+
+ion-button.pd-btn-soft {
+  --background: var(--pd-primary-softer);
+  --background-hover: var(--pd-primary-soft);
+  --background-activated: var(--pd-primary-soft);
+  --color: var(--pd-primary);
+  --border-color: var(--pd-primary-soft);
+}
+
+ion-refresher ion-refresher-content {
+  --color: var(--pd-text-2);
+}
+
+ion-modal.pd-sheet {
+  --border-radius: 28px;
+  --background: var(--pd-surface);
+  --backdrop-opacity: 0.32;
+
+  &::part(handle) {
+    background: #cfd8d6;
+    width: 40px;
+    height: 5px;
+    top: 8px;
+  }
+}
+
+ion-toast.pd-toast {
+  --background: var(--pd-ink);
+  --color: #fff;
+  --border-radius: 16px;
+  --box-shadow: var(--pd-shadow-lg);
+  font-family: var(--pd-font-text);
+  font-weight: 500;
+}
+
+ion-alert {
+  --backdrop-opacity: 0.32;
+}
+
+ion-range.pd-range {
+  --bar-height: 8px;
+  --bar-border-radius: 8px;
+  --bar-background: #e8eeec;
+  --knob-size: 30px;
+  --knob-box-shadow: 0 4px 14px rgba(11, 34, 48, 0.22), 0 0 0 1px rgba(11, 34, 48, 0.04);
+  padding: 0 4px;
+}
+
+ion-textarea.pd-textarea {
+  --background: transparent;
+  --padding-start: 16px;
+  --padding-end: 16px;
+  --padding-top: 14px;
+  --padding-bottom: 10px;
+  --border-color: transparent;
+  --highlight-height: 0;
+  --placeholder-color: #9aa7ad;
+  background: var(--pd-surface);
+  border: 1.5px solid var(--pd-border);
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &.has-focus {
+    border-color: var(--pd-primary);
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+  }
+
+  .counter {
+    padding-inline-end: 14px;
+    padding-bottom: 8px;
+    font-size: 12px;
+    color: var(--pd-text-3);
+  }
+}
+
+/* ==========================================================================
+   Primitivas de diseño
+   ========================================================================== */
+.pd-page {
+  padding: 4px 16px calc(28px + var(--ion-safe-area-bottom, 0px));
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.pd-card {
+  background: var(--pd-surface);
+  border-radius: var(--pd-r-xl);
+  box-shadow: var(--pd-shadow);
+  border: 1px solid rgba(227, 234, 232, 0.7);
+  padding: 18px;
+}
+
+.pd-card--flat {
+  box-shadow: none;
+}
+
+.pd-section {
+  margin-top: 28px;
+}
+
+.pd-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 12px;
+
+  h2 {
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .pd-link {
+    font-size: 14px;
+  }
+}
+
+.pd-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pd-text-2);
+}
+
+.pd-muted {
+  color: var(--pd-text-2);
+}
+
+.pd-small {
+  font-size: 13px;
+}
+
+.pd-link {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--pd-primary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pd-divider {
+  height: 1px;
+  background: var(--pd-border);
+  margin: 14px 0;
+  border: 0;
+}
+
+/* Chips de tono */
+.pd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #eef2f1;
+  color: var(--pd-ink-2);
+
+  ion-icon {
+    font-size: 15px;
+  }
+
+  &--sm {
+    height: 24px;
+    padding: 0 9px;
+    font-size: 12px;
+
+    ion-icon {
+      font-size: 13px;
+    }
+  }
+
+  &--clinic {
+    background: var(--pd-clinic-bg);
+    color: var(--pd-primary-hover);
+  }
+
+  &--patient {
+    background: var(--pd-patient-bg);
+    color: #92400e;
+  }
+
+  &--none {
+    background: var(--pd-none-bg);
+    color: var(--pd-none);
+  }
+
+  &--danger {
+    background: var(--pd-danger-bg);
+    color: #b91c1c;
+  }
+
+  &--muted {
+    background: #eef2f1;
+    color: var(--pd-text-2);
+  }
+}
+
+/* Burbujas de icono */
+.pd-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--pd-primary-softer);
+  color: var(--pd-primary);
+  font-size: 22px;
+
+  &--sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    font-size: 18px;
+  }
+
+  &--lg {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    font-size: 28px;
+  }
+
+  &--clinic {
+    background: var(--pd-clinic-bg);
+    color: var(--pd-primary);
+  }
+
+  &--patient {
+    background: var(--pd-patient-bg);
+    color: #b45309;
+  }
+
+  &--none {
+    background: var(--pd-none-bg);
+    color: var(--pd-none);
+  }
+
+  &--danger {
+    background: var(--pd-danger-bg);
+    color: var(--pd-danger);
+  }
+
+  &--muted {
+    background: #eef2f1;
+    color: var(--pd-text-2);
+  }
+}
+
+/* Filas de lista dentro de tarjetas */
+.pd-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+
+  & + & {
+    border-top: 1px solid var(--pd-border);
+  }
+
+  &__body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__title {
+    display: block;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.35;
+    color: var(--pd-ink);
+  }
+
+  &__meta {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--pd-text-2);
+    line-height: 1.4;
+  }
+
+  &__chev {
+    color: #b3bfbc;
+    font-size: 18px;
+    flex: 0 0 auto;
+  }
+}
+
+button.pd-row,
+a.pd-row {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease;
+
+  &:active {
+    opacity: 0.6;
+  }
+}
+
+/* Checkbox redondo */
+.pd-check {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #c6d1ce;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #fff;
+  transition:
+    background 0.25s var(--pd-ease),
+    border-color 0.25s var(--pd-ease),
+    transform 0.25s var(--pd-ease);
+
+  ion-icon {
+    font-size: 17px;
+    opacity: 0;
+    transform: scale(0.4);
+    transition:
+      opacity 0.2s ease,
+      transform 0.3s var(--pd-ease);
+  }
+
+  &--on {
+    background: var(--pd-primary);
+    border-color: var(--pd-primary);
+
+    ion-icon {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  &--patient:not(.pd-check--on) {
+    border-color: var(--pd-patient-strong);
+  }
+}
+
+/* Notas */
+.pd-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  background: var(--pd-surface-2);
+  color: var(--pd-ink-2);
+
+  ion-icon {
+    flex: 0 0 auto;
+    font-size: 18px;
+    margin-top: 1px;
+  }
+
+  &--patient {
+    background: #fffbeb;
+    color: #78350f;
+
+    ion-icon {
+      color: var(--pd-patient-strong);
+    }
+  }
+
+  &--clinic {
+    background: var(--pd-primary-softer);
+    color: #134e4a;
+
+    ion-icon {
+      color: var(--pd-primary);
+    }
+  }
+
+  &--none {
+    background: #f0fdf4;
+    color: #14532d;
+
+    ion-icon {
+      color: var(--pd-none-strong);
+    }
+  }
+
+  &--danger {
+    background: #fef2f2;
+    color: #7f1d1d;
+
+    ion-icon {
+      color: var(--pd-danger);
+    }
+  }
+}
+
+/* Avatares */
+.pd-avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #fff;
+  font-family: var(--pd-font-title);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  background: var(--pd-primary);
+
+  &--sm {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+
+  &--lg {
+    width: 72px;
+    height: 72px;
+    font-size: 24px;
+  }
+}
+
+/* Skeletons */
+.pd-skel {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #e9eeed 0%, #f4f7f6 40%, #e9eeed 80%);
+  background-size: 200% 100%;
+  animation: pd-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Entradas animadas (stagger con --i) */
+.pd-enter {
+  animation: pd-fade-up 0.55s var(--pd-ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes pd-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pd-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes pd-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes pd-pulse {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+    opacity: 1;
+  }
+
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+@keyframes pd-device-in {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Scrollbars discretos (sobre todo en el marco de escritorio) */
+ion-content::part(scroll) {
+  scrollbar-width: none;
+}
+
+ion-content::part(scroll)::-webkit-scrollbar {
+  display: none;
+}

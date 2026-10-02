@@ -1,0 +1,130 @@
+<ion-content [fullscreen]="true" [scrollY]="true" class="login">
+  <div class="login-wrap">
+    <section class="hero">
+      <div class="glow glow--a"></div>
+      <div class="glow glow--b"></div>
+
+      <div class="brand pd-enter">
+        <svg class="mark" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="18" fill="#14B8A6" />
+          <path d="M20 44V20h13a9 9 0 0 1 0 18h-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="42" cy="44" r="4" fill="#0B2230" />
+        </svg>
+        <h1>Portal Doc</h1>
+        <p>Tu tratamiento, paso a paso.</p>
+      </div>
+
+      <div class="clinic pd-enter" style="--i: 2">
+        @if (clinicLoading()) {
+          <span class="pd-skel clinic-skel"></span>
+        } @else {
+          <span class="clinic-logo">{{ clinic()?.logoInitials || 'PD' }}</span>
+          <span class="clinic-text">
+            <strong>{{ clinic()?.name || 'Tu clínica' }}</strong>
+            @if (clinic()?.city) {
+              <small>{{ clinic()?.city }}</small>
+            }
+          </span>
+          <ion-icon name="shield-checkmark" class="clinic-shield"></ion-icon>
+        }
+      </div>
+    </section>
+
+    <section class="panel" [class.panel--code]="step() === 'code'">
+      @if (step() === 'email') {
+        <div class="step pd-enter" style="--i: 3">
+          <h2>Accede a tu tratamiento</h2>
+          <p class="pd-muted lead">Introduce el email que diste en la clínica. Te enviaremos un código de acceso, sin contraseñas.</p>
+
+          <label class="field" [class.field--error]="error()">
+            <span class="field-label">Email</span>
+            <span class="field-box">
+              <ion-icon name="mail-outline"></ion-icon>
+              <input
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="tu@email.com"
+                [ngModel]="email()"
+                (ngModelChange)="email.set($event); error.set(null)"
+                (keyup.enter)="continue()"
+              />
+            </span>
+          </label>
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+
+          <ion-button class="pd-btn" expand="block" (click)="continue()" [disabled]="!email()">
+            Continuar
+            <ion-icon slot="end" name="arrow-forward"></ion-icon>
+          </ion-button>
+        </div>
+      } @else {
+        <div class="step pd-enter">
+          <button type="button" class="pd-link back" (click)="back()">
+            <ion-icon name="chevron-back"></ion-icon> Cambiar email
+          </button>
+          <h2>Introduce tu código</h2>
+          <p class="pd-muted lead">Lo hemos enviado a <strong class="email">{{ maskedEmail() }}</strong>. Caduca en 10 minutos.</p>
+
+          <div class="otp" [class.otp--shake]="shake()" [class.otp--error]="error()" (click)="focusCode()">
+            <input
+              #codeInput
+              class="otp-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              aria-label="Código de 6 dígitos"
+              [disabled]="loading()"
+              (input)="onCodeInput(codeInput.value)"
+              (focus)="codeFocused.set(true)"
+              (blur)="codeFocused.set(false)"
+            />
+            @for (d of digits(); track $index; let i = $index) {
+              <span
+                class="otp-box"
+                [class.otp-box--filled]="d"
+                [class.otp-box--active]="codeFocused() && i === code().length"
+              >
+                {{ d }}
+              </span>
+            }
+          </div>
+
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+
+          <ion-button class="pd-btn" expand="block" (click)="submit()" [disabled]="code().length !== 6 || loading()">
+            @if (loading()) {
+              <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+              Entrar
+            }
+          </ion-button>
+          <p class="resend pd-muted">¿No te ha llegado? <button type="button" class="pd-link" (click)="resend()">Reenviar código</button></p>
+        </div>
+      }
+
+      <div class="demo pd-enter" style="--i: 5">
+        <div class="demo-head">
+          <span class="demo-badge"><ion-icon name="sparkles"></ion-icon> Acceso demo</span>
+          <button type="button" class="pd-link" (click)="fillDemo()">Usar datos demo</button>
+        </div>
+        <dl>
+          <dt>Email</dt><dd><code>{{ demo.email }}</code></dd>
+          <dt>Código</dt><dd><code>{{ demo.code }}</code></dd>
+        </dl>
+      </div>
+
+      <p class="legal">
+        <ion-icon name="lock-closed"></ion-icon>
+        <span>Conexión cifrada. Tus datos solo los ve tu equipo médico.</span>
+      </p>
+    </section>
+  </div>
+</ion-content>

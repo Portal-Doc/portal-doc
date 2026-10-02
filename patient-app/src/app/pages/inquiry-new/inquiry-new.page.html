@@ -1,0 +1,228 @@
+<ion-header class="pd-header" [translucent]="false">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      @if (!created()) {
+        <ion-button (click)="back()" aria-label="Atrás">
+          <ion-icon slot="icon-only" name="chevron-back"></ion-icon>
+        </ion-button>
+      }
+    </ion-buttons>
+    <ion-title>{{ created() ? 'Consulta enviada' : 'Nueva consulta' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="close()" aria-label="Cerrar">
+        <ion-icon slot="icon-only" name="close"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  @if (!created()) {
+    <div class="progress" role="progressbar" [attr.aria-valuenow]="stepIndex() + 1" [attr.aria-valuemax]="steps().length">
+      @for (s of steps(); track s; let i = $index) {
+        <span [class.on]="i <= stepIndex()"></span>
+      }
+    </div>
+  }
+</ion-header>
+
+<ion-content>
+  <div class="pd-page wrap">
+    @if (created(); as c) {
+      <!-- ============ ÉXITO ============ -->
+      <div class="success">
+        <div class="success-art">
+          <span class="burst"></span>
+          <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+            <circle cx="48" cy="48" r="44" fill="#DCFCE7" />
+            <circle cx="48" cy="48" r="32" fill="#16A34A" />
+            <path class="tick" d="M34 49l9 9 19-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <h2 class="pd-enter" style="--i: 2">Hemos recibido tu consulta</h2>
+        <p class="pd-muted pd-enter" style="--i: 3">
+          Tu equipo de {{ store.clinic()?.name || 'la clínica' }} ya la tiene. Te responderemos por aquí y verás la respuesta en <strong>Consultas</strong>.
+        </p>
+        @if (c.priority === 'urgent' || urgent()) {
+          <div class="pd-note pd-note--danger pd-enter" style="--i: 4">
+            <ion-icon name="warning"></ion-icon>
+            <span>La hemos marcado como <strong>prioritaria</strong>. Si empeoras, no esperes: llama al <strong>112</strong> o a la clínica.</span>
+          </div>
+        }
+        <div class="pd-card recap pd-enter" style="--i: 5">
+          <div class="recap-row"><span>Motivo</span><strong>{{ c.reason }}</strong></div>
+          <div class="recap-row"><span>Categoría</span><strong>{{ category()?.title }}</strong></div>
+          @if (c.severity !== undefined && c.severity !== null) {
+            <div class="recap-row"><span>Intensidad</span><strong>{{ c.severity }}/10</strong></div>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="step" [class.step--back]="direction() === 'back'" [attr.data-step]="step()">
+        <p class="pd-eyebrow">Paso {{ stepIndex() + 1 }} de {{ steps().length }}</p>
+        <h2>{{ stepTitle() }}</h2>
+        <p class="sub pd-muted">{{ stepSubtitle() }}</p>
+
+        @switch (step()) {
+          <!-- ============ 1. CATEGORÍA ============ -->
+          @case ('category') {
+            <div class="cats">
+              @for (c of categories; track c.key; let i = $index) {
+                <button
+                  type="button"
+                  class="cat pd-enter"
+                  [style.--i]="i"
+                  [class.cat--on]="category()?.key === c.key"
+                  [class.cat--symptom]="c.key === 'symptom'"
+                  (click)="pickCategory(c)"
+                >
+                  <span class="pd-icon"><ion-icon [name]="c.icon"></ion-icon></span>
+                  <strong>{{ c.title }}</strong>
+                  <small>{{ c.subtitle }}</small>
+                  <span class="cat-check"><ion-icon name="checkmark"></ion-icon></span>
+                </button>
+              }
+            </div>
+          }
+
+          <!-- ============ 2. MOTIVO ============ -->
+          @case ('reason') {
+            <div class="picked">
+              <span class="pd-icon pd-icon--sm"><ion-icon [name]="category()!.icon"></ion-icon></span>
+              <span>{{ category()!.title }}</span>
+              <button type="button" class="pd-link" (click)="back()">Cambiar</button>
+            </div>
+            <div class="chips">
+              @for (r of category()!.reasons; track r; let i = $index) {
+                <button type="button" class="chip pd-enter" [style.--i]="i" [class.chip--on]="reason() === r" (click)="pickReason(r)">
+                  @if (reason() === r) {
+                    <ion-icon name="checkmark"></ion-icon>
+                  }
+                  {{ r }}
+                </button>
+              }
+            </div>
+          }
+
+          <!-- ============ 3. INTENSIDAD ============ -->
+          @case ('severity') {
+            <div class="sev pd-card" [style.--pain]="pain().color" [style.--pain-soft]="pain().soft">
+              <div class="sev-face">
+                <pd-face [mood]="1 - severity() / 10" [color]="pain().color" [fill]="pain().soft" [size]="112" />
+              </div>
+              <div class="sev-value">
+                <span class="num">{{ severity() }}</span><span class="of">/10</span>
+              </div>
+              <span class="sev-label">{{ pain().label }}</span>
+
+              <ion-range
+                class="pd-range sev-range"
+                [min]="0"
+                [max]="10"
+                [step]="1"
+                [snaps]="true"
+                [ticks]="true"
+                [value]="severity()"
+                (ionInput)="onRange($event.detail.value)"
+                aria-label="Intensidad de 0 a 10"
+              ></ion-range>
+              <div class="sev-scale"><span>Nada</span><span>Moderado</span><span>El peor</span></div>
+            </div>
+
+            @if (urgent()) {
+              <div class="urgent pd-enter" role="alert">
+                <div class="urgent-head">
+                  <span class="pd-icon pd-icon--danger"><ion-icon name="warning"></ion-icon></span>
+                  <div>
+                    <strong>Si es una urgencia, no esperes</strong>
+                    <p>Llama al 112 o a la clínica. Esta consulta llegará como prioritaria, pero no es un canal de urgencias.</p>
+                  </div>
+                </div>
+                <div class="urgent-actions">
+                  <a class="call call--112" href="tel:112"><ion-icon name="call"></ion-icon> 112</a>
+                  @if (store.clinic(); as c) {
+                    <a class="call" [href]="'tel:' + c.phone"><ion-icon name="call"></ion-icon> {{ c.phone }}</a>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="pd-note pd-note--clinic">
+                <ion-icon name="information-circle"></ion-icon>
+                <span>Indicar la intensidad ayuda a tu equipo médico a priorizar y responderte antes.</span>
+              </div>
+            }
+          }
+
+          <!-- ============ 4. MENSAJE + RESUMEN ============ -->
+          @case ('message') {
+            <ion-textarea
+              class="pd-textarea"
+             
+              [autoGrow]="true"
+              [rows]="4"
+              [maxlength]="600"
+              [counter]="true"
+              [placeholder]="requiresText() ? 'Escribe aquí tu consulta…' : 'Ej.: desde ayer por la tarde, empeora al masticar…'"
+              [ngModel]="message()"
+              (ngModelChange)="message.set($event ?? '')"
+            ></ion-textarea>
+
+            <div class="pd-card summary">
+              <span class="pd-eyebrow">Resumen</span>
+              <div class="sum-row">
+                <span class="pd-icon pd-icon--sm"><ion-icon [name]="category()!.icon"></ion-icon></span>
+                <div>
+                  <strong>{{ reason() }}</strong>
+                  <small>{{ category()!.title }}</small>
+                </div>
+              </div>
+              @if (category()!.key === 'symptom') {
+                <div class="sum-row">
+                  <span class="sev-pill" [style.background]="pain().soft" [style.color]="pain().color">{{ severity() }}</span>
+                  <div>
+                    <strong>Intensidad {{ severity() }}/10</strong>
+                    <small>{{ pain().label }}</small>
+                  </div>
+                </div>
+              }
+              @if (store.currentStage(); as st) {
+                <div class="sum-row">
+                  <span class="pd-icon pd-icon--sm pd-icon--muted"><ion-icon name="pulse"></ion-icon></span>
+                  <div>
+                    <strong>{{ st.title }}</strong>
+                    <small>Etapa actual de tu tratamiento</small>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <p class="privacy">
+              <ion-icon name="lock-closed"></ion-icon>
+              Solo tu equipo médico verá esta consulta.
+            </p>
+          }
+        }
+      </div>
+    }
+  </div>
+</ion-content>
+
+<ion-footer class="footer">
+  <div class="footer-inner">
+    @if (created()) {
+      <ion-button class="pd-btn" expand="block" (click)="viewCreated()">Ver mi consulta</ion-button>
+      <ion-button class="pd-btn" expand="block" fill="clear" (click)="home()">Volver al inicio</ion-button>
+    } @else if (step() !== 'category') {
+      <ion-button class="pd-btn" expand="block" [disabled]="!canContinue() || sending()" (click)="next()">
+        @if (sending()) {
+          <ion-spinner name="crescent"></ion-spinner>
+        } @else if (isLast()) {
+          <ion-icon slot="start" name="send"></ion-icon>
+          Enviar consulta
+        } @else {
+          Continuar
+          <ion-icon slot="end" name="arrow-forward"></ion-icon>
+        }
+      </ion-button>
+    } @else {
+      <p class="footer-hint">Toca una opción para continuar</p>
+    }
+  </div>
+</ion-footer>

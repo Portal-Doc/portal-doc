@@ -1,0 +1,304 @@
+<ion-header class="pd-header" [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Mi tratamiento</ion-title>
+    <ion-buttons slot="end"><pd-avatar-button /></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Mi tratamiento</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($any($event))">
+    <ion-refresher-content refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="pd-page">
+    @if (store.state() === 'error') {
+      <pd-error-state (retry)="retry()" />
+    } @else if (!store.journey()) {
+      <div class="pd-skel" style="height: 112px; border-radius: 24px"></div>
+      <div class="pd-skel" style="height: 40px; border-radius: 14px; margin-top: 18px"></div>
+      @for (n of [1, 2, 3, 4]; track n) {
+        <div class="skel-stage">
+          <span class="pd-skel" style="width: 28px; height: 28px; border-radius: 50%"></span>
+          <span class="pd-skel" style="flex: 1; height: 72px; border-radius: 18px"></span>
+        </div>
+      }
+    } @else {
+      @let j = store.journey()!;
+
+      <!-- Resumen -->
+      <section class="pd-card summary pd-enter">
+        <div class="summary-body">
+          <span class="pd-eyebrow">{{ j.specialty }}</span>
+          <h2>{{ j.title }}</h2>
+          <p class="pd-muted">
+            Desde el {{ f.shortDate(j.startedAt) }}
+            @if (professional(); as p) {
+              · {{ p.name }}
+            }
+          </p>
+        </div>
+        <svg class="ring" width="64" height="64" viewBox="0 0 64 64" [attr.aria-label]="j.progress + '% completado'">
+          <circle cx="32" cy="32" r="26" fill="none" stroke="#E6ECEB" stroke-width="6" />
+          <circle
+            class="ring-val"
+            cx="32"
+            cy="32"
+            r="26"
+            fill="none"
+            stroke="url(#ringGrad)"
+            stroke-width="6"
+            stroke-linecap="round"
+            [attr.stroke-dasharray]="ring().c"
+            [attr.stroke-dashoffset]="ring().offset"
+            transform="rotate(-90 32 32)"
+          />
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#0F766E" />
+              <stop offset="1" stop-color="#14B8A6" />
+            </linearGradient>
+          </defs>
+          <text x="32" y="37" text-anchor="middle">{{ j.progress }}%</text>
+        </svg>
+      </section>
+
+      <ion-segment class="seg pd-enter" style="--i: 1" [value]="tab()" (ionChange)="onSegment($event.detail.value)">
+        <ion-segment-button value="stages"><ion-label>Etapas</ion-label></ion-segment-button>
+        <ion-segment-button value="instructions">
+          <ion-label>Indicaciones @if (store.unreadInstructions()) {<span class="seg-dot"></span>}</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="documents">
+          <ion-label>Documentos @if (store.pendingDocuments()) {<span class="seg-dot"></span>}</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="appointments"><ion-label>Citas</ion-label></ion-segment-button>
+      </ion-segment>
+
+      @switch (tab()) {
+        <!-- ============ ETAPAS ============ -->
+        @case ('stages') {
+          <ol class="timeline">
+            @for (s of j.stages; track s.key; let i = $index; let last = $last) {
+              <li class="tl tl--{{ s.status }} pd-enter" [style.--i]="i + 2" [class.tl--last]="last">
+                <div class="tl-rail">
+                  <span class="tl-node">
+                    @if (s.status === 'done') {
+                      <ion-icon name="checkmark"></ion-icon>
+                    } @else {
+                      {{ i + 1 }}
+                    }
+                  </span>
+                </div>
+                <div class="tl-card" [class.pd-card]="s.status === 'current'">
+                  <div class="tl-head">
+                    <h3>{{ s.title }}</h3>
+                    @switch (s.status) {
+                      @case ('done') {
+                        <span class="pd-chip pd-chip--sm pd-chip--none">Completada</span>
+                      }
+                      @case ('current') {
+                        <span class="pd-chip pd-chip--sm pd-chip--clinic"><span class="now-dot"></span>Ahora</span>
+                      }
+                    }
+                  </div>
+                  <p class="tl-meta">
+                    @if (stageDates(s)) {
+                      <span>{{ stageDates(s) }}</span>
+                    }
+                    @if (s.status !== 'done') {
+                      <span><ion-icon name="time-outline"></ion-icon>{{ duration(s.typicalDays) }}</span>
+                    }
+                  </p>
+                  @if (s.status !== 'done') {
+                    <p class="tl-desc">{{ s.description }}</p>
+                  }
+
+                  @if (s.status === 'current') {
+                    <div class="who">
+                      <div class="who-col who-col--clinic">
+                        <div class="who-head">
+                          <span class="pd-icon pd-icon--sm pd-icon--clinic"><ion-icon name="medkit"></ion-icon></span>
+                          <strong>Qué está haciendo la clínica</strong>
+                        </div>
+                        @if (store.clinicActions().length) {
+                          <ul>
+                            @for (a of store.clinicActions(); track a.id) {
+                              <li [class.done]="a.done">
+                                <ion-icon [name]="a.done ? 'checkmark-circle' : 'time'"></ion-icon>
+                                <span>{{ a.label }}</span>
+                              </li>
+                            }
+                          </ul>
+                        } @else {
+                          <p class="who-empty">{{ j.status.actor === 'clinic' ? j.status.headline : 'Nada en curso por ahora.' }}</p>
+                        }
+                      </div>
+
+                      <div class="who-col who-col--patient">
+                        <div class="who-head">
+                          <span class="pd-icon pd-icon--sm" [class.pd-icon--patient]="store.pendingPatientActions().length" [class.pd-icon--none]="!store.pendingPatientActions().length">
+                            <ion-icon [name]="store.pendingPatientActions().length ? 'hand-left' : 'checkmark-circle'"></ion-icon>
+                          </span>
+                          <strong>Qué tienes que hacer tú</strong>
+                        </div>
+                        @if (store.patientActions().length) {
+                          @for (a of store.patientActions(); track a.id) {
+                            <button type="button" class="task" [class.task--done]="a.done" (click)="toggle(a)">
+                              <span class="pd-check pd-check--patient" [class.pd-check--on]="a.done"><ion-icon name="checkmark"></ion-icon></span>
+                              <span>{{ a.label }}</span>
+                            </button>
+                          }
+                        } @else {
+                          <p class="who-empty who-empty--ok">No necesitas realizar ninguna acción ahora.</p>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        }
+
+        <!-- ============ INDICACIONES ============ -->
+        @case ('instructions') {
+          @if (!instructionGroups().length) {
+            <pd-empty-state icon="clipboard" title="Aún no hay indicaciones" message="Cuando tu equipo médico te deje indicaciones o cuidados, aparecerán aquí." />
+          }
+          @for (g of instructionGroups(); track g.key; let gi = $index) {
+            <section class="group pd-enter" [style.--i]="gi + 2">
+              <h4 class="group-title"><ion-icon [name]="g.meta.icon"></ion-icon>{{ g.meta.label }}</h4>
+              <div class="pd-card list">
+                @for (i of g.items; track i.id) {
+                  <button type="button" class="pd-row" (click)="openInstruction(i)">
+                    <span class="pd-icon pd-icon--sm" [class.pd-icon--patient]="i.important && !i.readAt" [class.pd-icon--muted]="i.readAt">
+                      <ion-icon [name]="i.important ? 'alert-circle' : g.meta.icon"></ion-icon>
+                    </span>
+                    <span class="pd-row__body">
+                      <span class="pd-row__title">
+                        {{ insTitle(i) }}
+                        @if (!i.readAt) {
+                          <span class="unread" aria-label="Sin leer"></span>
+                        }
+                      </span>
+                      @if (insPreview(i)) {
+                        <span class="pd-row__meta clamp">{{ insPreview(i) }}</span>
+                      }
+                    </span>
+                    <ion-icon class="pd-row__chev" name="chevron-forward"></ion-icon>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+        }
+
+        <!-- ============ DOCUMENTOS ============ -->
+        @case ('documents') {
+          @if (!pendingDocs().length && !otherDocs().length) {
+            <pd-empty-state icon="document-text" title="Sin documentos" message="Aquí verás los consentimientos, informes y presupuestos de tu tratamiento." />
+          }
+          @if (pendingDocs().length) {
+            <section class="group pd-enter" style="--i: 2">
+              <h4 class="group-title group-title--patient"><ion-icon name="hand-left"></ion-icon>Pendientes de tu parte</h4>
+              <div class="pd-card list list--patient">
+                @for (d of pendingDocs(); track d.id) {
+                  <button type="button" class="pd-row" (click)="openDoc(d)">
+                    <span class="pd-icon pd-icon--sm pd-icon--patient"><ion-icon [name]="kind[d.kind].icon"></ion-icon></span>
+                    <span class="pd-row__body">
+                      <span class="pd-row__title">{{ d.name }}</span>
+                      <span class="pd-row__meta">{{ kind[d.kind].label }}@if (d.required) { · <strong class="req">Obligatorio</strong>}</span>
+                    </span>
+                    <span class="pd-chip pd-chip--sm pd-chip--patient"><ion-icon name="time"></ion-icon>Pendiente</span>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+          @if (!pendingDocs().length && otherDocs().length) {
+            <div class="pd-note pd-note--none docs-ok pd-enter" style="--i: 2">
+              <ion-icon name="checkmark-circle"></ion-icon>
+              <span>No tienes documentos pendientes de entregar ni firmar.</span>
+            </div>
+          }
+          @if (otherDocs().length) {
+            <section class="group pd-enter" style="--i: 3">
+              <h4 class="group-title"><ion-icon name="document-text"></ion-icon>Tus documentos</h4>
+              <div class="pd-card list">
+                @for (d of otherDocs(); track d.id) {
+                  <button type="button" class="pd-row" (click)="openDoc(d)">
+                    <span class="pd-icon pd-icon--sm" [class]="'pd-icon--' + docStatus[d.status].tone"><ion-icon [name]="kind[d.kind].icon"></ion-icon></span>
+                    <span class="pd-row__body">
+                      <span class="pd-row__title">{{ d.name }}</span>
+                      <span class="pd-row__meta">{{ kind[d.kind].label }} · {{ f.shortDate(d.updatedAt) }}</span>
+                    </span>
+                    <span class="pd-chip pd-chip--sm" [class]="'pd-chip--' + docStatus[d.status].tone">
+                      <ion-icon [name]="docStatus[d.status].icon"></ion-icon>{{ docStatus[d.status].label }}
+                    </span>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+        }
+
+        <!-- ============ CITAS ============ -->
+        @case ('appointments') {
+          @if (!upcomingAppts().length && !pastAppts().length) {
+            <pd-empty-state icon="calendar" title="Sin citas programadas" message="Cuando la clínica te programe una cita, la verás aquí con toda la información." />
+          }
+          @if (upcomingAppts().length) {
+            <section class="group pd-enter" style="--i: 2">
+              <h4 class="group-title"><ion-icon name="calendar"></ion-icon>Próximas</h4>
+              @for (a of upcomingAppts(); track a.id; let first = $first) {
+                <div class="pd-card appt" [class.appt--next]="first">
+                  <div class="appt-date">
+                    <span class="m">{{ f.monthShort(a.date) }}</span>
+                    <span class="d">{{ dayNum(a.date) }}</span>
+                  </div>
+                  <div class="pd-row__body">
+                    <div class="appt-top">
+                      <span class="pd-row__title">{{ a.title }}</span>
+                      <span class="pd-chip pd-chip--sm pd-chip--clinic">{{ f.relativeDay(a.date) }}</span>
+                    </div>
+                    <span class="pd-row__meta cap">{{ f.longDate(a.date) }} · {{ f.time(a.date) }} · {{ a.durationMin }} min</span>
+                    <span class="pd-row__meta">
+                      {{ a.location }}
+                      @if (store.professional(a.professionalId); as p) {
+                        · {{ p.name }}
+                      }
+                    </span>
+                    @if (a.preparation) {
+                      <div class="pd-note pd-note--patient prep"><ion-icon name="clipboard"></ion-icon><span>{{ a.preparation }}</span></div>
+                    }
+                  </div>
+                </div>
+              }
+            </section>
+          }
+          @if (pastAppts().length) {
+            <section class="group pd-enter" style="--i: 3">
+              <h4 class="group-title"><ion-icon name="checkmark-done"></ion-icon>Anteriores</h4>
+              <div class="pd-card list">
+                @for (a of pastAppts(); track a.id) {
+                  <div class="pd-row past">
+                    <span class="pd-icon pd-icon--sm pd-icon--muted"><ion-icon name="checkmark"></ion-icon></span>
+                    <span class="pd-row__body">
+                      <span class="pd-row__title">{{ a.title }}</span>
+                      <span class="pd-row__meta">{{ f.shortDate(a.date) }} · {{ f.time(a.date) }}</span>
+                    </span>
+                  </div>
+                }
+              </div>
+            </section>
+          }
+        }
+      }
+    }
+  </div>
+</ion-content>

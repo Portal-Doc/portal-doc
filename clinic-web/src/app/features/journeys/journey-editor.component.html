@@ -1,0 +1,166 @@
+<div class="page editor">
+  <a class="back" routerLink="/journeys"><pd-icon name="arrow-left" [size]="15" /> Journeys</a>
+
+  @if (loading()) {
+    <div class="skeleton" style="height: 110px; border-radius: 14px; margin-bottom: 20px"></div>
+    <div class="layout"><div class="skeleton" style="height: 480px; border-radius: 14px"></div><div class="skeleton" style="height: 480px; border-radius: 14px"></div></div>
+  } @else if (error()) {
+    <div class="card empty error">
+      <div class="empty-icon"><pd-icon name="circle-alert" [size]="22" /></div>
+      <p>{{ error() }}</p>
+      <button class="btn btn-secondary sm" (click)="load(id())">Reintentar</button>
+    </div>
+  } @else if (tpl(); as t) {
+    <!-- Cabecera de plantilla -->
+    <section class="card head" [style.--c]="t.color">
+      <div class="h-ic"><pd-icon [name]="t.icon" [size]="26" /></div>
+      <div class="h-fields">
+        <input class="name-input" [ngModel]="t.name" (ngModelChange)="setField('name', $event)" placeholder="Nombre del tratamiento (p. ej. Implante dental)" aria-label="Nombre de la plantilla" />
+        <div class="h-row">
+          <input class="input sm spec-input" [ngModel]="t.specialty" (ngModelChange)="setField('specialty', $event)" placeholder="Especialidad" aria-label="Especialidad" />
+          <div class="swatches" role="radiogroup" aria-label="Color">
+            @for (c of colors; track c) {
+              <button type="button" class="sw" [style.background]="c" [class.sel]="t.color === c" (click)="setField('color', c)" [attr.aria-label]="'Color ' + c"></button>
+            }
+          </div>
+          <div class="icons" role="radiogroup" aria-label="Icono">
+            @for (ic of icons; track ic) {
+              <button type="button" class="ic" [class.sel]="t.icon === ic" (click)="setField('icon', ic)" [attr.aria-label]="'Icono ' + ic"><pd-icon [name]="ic" [size]="15" /></button>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="h-stats">
+        <div><strong>{{ t.stages.length }}</strong><span>etapas</span></div>
+        <div><strong>~{{ totalDays() }}</strong><span>días</span></div>
+        @if (!isNew()) { <div><strong>{{ t.activePatients ?? 0 }}</strong><span>activos</span></div> }
+      </div>
+    </section>
+
+    <div class="layout">
+      <!-- Lista de etapas -->
+      <section class="card stages-card">
+        <div class="card-head">
+          <h2>Etapas</h2>
+          <span class="hint">Ordena el recorrido del paciente</span>
+        </div>
+        <ol class="stage-list">
+          @for (s of t.stages; track s.key; let i = $index; let first = $first; let last = $last) {
+            <li class="st" [class.sel]="selected() === i" [class.flash]="flash() === i" (click)="selected.set(i)">
+              <span class="st-n" [style.background]="selected() === i ? t.color : null">{{ i + 1 }}</span>
+              <span class="st-main">
+                <span class="st-title truncate">{{ s.title || 'Sin título' }}</span>
+                <span class="st-meta">{{ s.typicalDays }} días · {{ actorLabel[s.defaultActor] }} · {{ s.patientInstructions.length }} {{ s.patientInstructions.length === 1 ? 'instrucción' : 'instrucciones' }}</span>
+              </span>
+              @if (confirmDelete() === i) {
+                <span class="del-confirm" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn btn-ghost sm" (click)="confirmDelete.set(null)">No</button>
+                  <button type="button" class="btn btn-danger sm" (click)="removeStage(i)">Eliminar</button>
+                </span>
+              } @else {
+                <span class="st-actions" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn btn-ghost icon-only sm" (click)="move(i, -1)" [disabled]="first" aria-label="Subir"><pd-icon name="chevron-up" [size]="15" /></button>
+                  <button type="button" class="btn btn-ghost icon-only sm" (click)="move(i, 1)" [disabled]="last" aria-label="Bajar"><pd-icon name="chevron-down" [size]="15" /></button>
+                  <button type="button" class="btn btn-danger-ghost icon-only sm" (click)="confirmDelete.set(i)" [disabled]="t.stages.length === 1" aria-label="Eliminar etapa"><pd-icon name="trash" [size]="14" /></button>
+                </span>
+              }
+            </li>
+          }
+        </ol>
+        <div class="card-foot">
+          <button type="button" class="btn btn-soft sm block" (click)="addStage()"><pd-icon name="plus" [size]="15" /> Añadir etapa después de la seleccionada</button>
+        </div>
+      </section>
+
+      <!-- Editor de etapa -->
+      @if (stage(); as s) {
+        <section class="card stage-editor">
+          <div class="card-head">
+            <span class="se-n" [style.background]="t.color">{{ selected() + 1 }}</span>
+            <h2>Editar etapa</h2>
+            <span class="hint">Lo que escribas aquí es lo que entenderá el paciente</span>
+          </div>
+          <div class="card-body se-body">
+            <div class="se-grid">
+              <div class="field">
+                <label for="s-title">Título de la etapa</label>
+                <input id="s-title" class="input" [ngModel]="s.title" (ngModelChange)="setStage('title', $event)" placeholder="Pruebas diagnósticas" />
+              </div>
+              <div class="field">
+                <label for="s-days">Días típicos</label>
+                <input id="s-days" class="input" type="number" min="0" max="365" [ngModel]="s.typicalDays" (ngModelChange)="setStage('typicalDays', +$event)" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="s-desc">Descripción para el paciente</label>
+              <textarea id="s-desc" class="textarea" rows="3" [ngModel]="s.description" (ngModelChange)="setStage('description', $event)" placeholder="Qué ocurre en esta etapa, en lenguaje sencillo."></textarea>
+            </div>
+            <div class="field">
+              <label for="s-head">Titular por defecto del estado</label>
+              <input id="s-head" class="input" [ngModel]="s.defaultHeadline" (ngModelChange)="setStage('defaultHeadline', $event)" placeholder="Estamos revisando tus resultados" />
+              <span class="help">Se muestra en «Ahora mismo» al entrar en la etapa. El equipo puede ajustarlo por paciente.</span>
+            </div>
+            <div class="field">
+              <span class="label">Quién actúa por defecto</span>
+              <div class="segmented actor-seg">
+                @for (a of actors; track a) {
+                  <button type="button" [class.active]="s.defaultActor === a" (click)="setStage('defaultActor', a)"><span class="dot" [class]="'d-' + a"></span> {{ actorLabel[a] }}</button>
+                }
+              </div>
+            </div>
+            <div class="field">
+              <span class="label">Instrucciones para el paciente <span class="subtle">· se envían al entrar en la etapa</span></span>
+              <ul class="ins-list">
+                @for (ins of s.patientInstructions; track $index; let k = $index) {
+                  <li>
+                    <pd-icon name="clipboard-list" [size]="14" class="ins-ic" />
+                    <input class="input sm" [ngModel]="ins" (ngModelChange)="updateInstruction(k, $event)" [attr.aria-label]="'Instrucción ' + (k + 1)" />
+                    <button type="button" class="btn btn-ghost icon-only sm" (click)="removeInstruction(k)" aria-label="Quitar instrucción"><pd-icon name="x" [size]="14" /></button>
+                  </li>
+                } @empty {
+                  <li class="ins-empty">Sin instrucciones en esta etapa.</li>
+                }
+              </ul>
+              <div class="ins-add">
+                <input class="input sm" [ngModel]="newInstruction()" (ngModelChange)="newInstruction.set($event)" (keydown.enter)="$event.preventDefault(); addInstruction()" placeholder="Añadir instrucción y pulsar Enter" />
+                <button type="button" class="btn btn-secondary sm" (click)="addInstruction()" [disabled]="!newInstruction().trim()">Añadir</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Vista paciente -->
+        <aside class="patient-view">
+          <div class="pv-label"><pd-icon name="smartphone" [size]="14" /> Así lo verá el paciente</div>
+          <div class="pv-card">
+            <div class="pv-top"><span>Etapa {{ selected() + 1 }} de {{ t.stages.length }}</span><span class="pv-chip" [class]="'a-' + s.defaultActor">{{ actorPatient[s.defaultActor] }}</span></div>
+            <div class="pv-steps">@for (x of t.stages; track x.key; let i = $index) { <span [class.done]="i < selected()" [class.cur]="i === selected()" [style.--c]="t.color"></span> }</div>
+            <h3>{{ s.title || 'Sin título' }}</h3>
+            <p class="pv-desc">{{ s.description || 'Añade una descripción para que el paciente entienda qué ocurre en esta etapa.' }}</p>
+            @if (s.defaultHeadline) { <div class="pv-head"><span>Ahora mismo</span>{{ s.defaultHeadline }}</div> }
+            <div class="pv-dur"><pd-icon name="clock" [size]="13" /> Duración orientativa: {{ s.typicalDays }} días</div>
+            @if (s.patientInstructions.length) {
+              <div class="pv-ins">
+                @for (ins of s.patientInstructions; track $index) { <div><pd-icon name="circle-check" [size]="13" /> {{ ins }}</div> }
+              </div>
+            }
+          </div>
+        </aside>
+      }
+    </div>
+
+    <!-- Barra de guardado -->
+    @if (dirty() || isNew()) {
+      <div class="savebar">
+        <span class="sb-dot"></span>
+        <span>{{ isNew() ? 'Plantilla nueva sin guardar' : 'Tienes cambios sin guardar' }}</span>
+        <span class="kbd">{{ 'Ctrl' }} S</span>
+        <span class="spacer"></span>
+        @if (!isNew()) { <button class="btn btn-ghost sm" (click)="discard()" [disabled]="saving()">Descartar</button> }
+        <button class="btn btn-primary sm" (click)="save()" [disabled]="saving() || !valid()">
+          <pd-icon name="save" [size]="14" /> {{ saving() ? 'Guardando…' : isNew() ? 'Crear plantilla' : 'Guardar cambios' }}
+        </button>
+      </div>
+    }
+  }
+</div>

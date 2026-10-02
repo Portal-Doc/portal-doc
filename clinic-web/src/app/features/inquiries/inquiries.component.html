@@ -1,0 +1,143 @@
+<div class="inbox">
+  <!-- Panel 1: bandejas y filtros -->
+  <aside class="filters">
+    <div class="f-head">
+      <h1>Consultas</h1>
+      <p>Estructuradas por motivo y priorizadas por urgencia.</p>
+    </div>
+    <nav class="boxes">
+      @for (b of boxes; track b.key) {
+        <button type="button" class="box" [class.active]="box() === b.key" [class.urgent]="b.key === 'urgent'" (click)="setBox(b.key)">
+          <pd-icon [name]="b.icon" [size]="16" />
+          <span>{{ b.label }}</span>
+          <span class="b-count" [class.danger]="b.key === 'urgent' && boxCounts().urgent > 0">{{ boxCounts()[b.key] }}</span>
+        </button>
+      }
+    </nav>
+    <div class="f-sec">Categoría</div>
+    <div class="cats">
+      <button type="button" class="cat" [class.active]="!category()" (click)="category.set('')"><span>Todas</span></button>
+      @for (c of categories; track c) {
+        <button type="button" class="cat" [class.active]="category() === c" (click)="category.set(category() === c ? '' : c)" [disabled]="!catCounts()[c]">
+          <pd-icon [name]="catIcon[c]" [size]="14" />
+          <span>{{ catLabel[c] }}</span>
+          <span class="c-count">{{ catCounts()[c] ?? 0 }}</span>
+        </button>
+      }
+    </div>
+    <div class="f-tip">
+      <pd-icon name="lightbulb" [size]="15" />
+      <span>Las urgentes se calculan automáticamente: síntomas con intensidad ≥ 7 o señales de alarma.</span>
+    </div>
+  </aside>
+
+  <!-- Panel 2: lista -->
+  <section class="list-pane">
+    <div class="lp-head">
+      <div class="input-icon">
+        <pd-icon name="search" [size]="15" />
+        <input class="input sm" type="search" placeholder="Buscar en consultas" [value]="q()" (input)="q.set($any($event.target).value)" aria-label="Buscar en consultas" />
+      </div>
+      <span class="lp-count">{{ list().length }}</span>
+    </div>
+    <div class="items">
+      @if (loading()) {
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <div class="item sk"><div class="skeleton circle" style="width: 32px; height: 32px"></div><div style="flex: 1"><div class="skeleton line" style="width: 50%"></div><div class="skeleton line" style="width: 85%; margin-top: 8px"></div><div class="skeleton line" style="width: 60%; margin-top: 8px"></div></div></div>
+        }
+      } @else if (error()) {
+        <div class="empty error">
+          <div class="empty-icon"><pd-icon name="circle-alert" [size]="22" /></div>
+          <p>{{ error() }}</p>
+          <button class="btn btn-secondary sm" (click)="load()">Reintentar</button>
+        </div>
+      } @else {
+        @for (i of list(); track i.id) {
+          <button type="button" class="item" [class.sel]="selected()?.id === i.id" [class]="'p-' + i.priority + ' s-' + i.status" (click)="select(i)">
+            <span class="prio-bar"></span>
+            <pd-avatar [name]="i.patientName" [color]="i.patientAvatarColor" [size]="32" />
+            <span class="it-main">
+              <span class="it-top">
+                <span class="it-name truncate">{{ i.patientName }}</span>
+                <span class="it-when" [class.late]="waitingLong(i)">{{ timeAgo(i.createdAt) }}</span>
+              </span>
+              <span class="it-reason">
+                <span class="cat-ic" [class]="'c-' + i.category"><pd-icon [name]="catIcon[i.category]" [size]="12" /></span>
+                <span class="truncate">{{ i.reason }}</span>
+                @if (i.severity != null) {
+                  <span class="sev" [class.high]="i.severity >= 7" [title]="'Intensidad ' + i.severity + '/10'">
+                    <span class="sev-bar"><span [style.width.%]="i.severity * 10"></span></span>{{ i.severity }}
+                  </span>
+                }
+              </span>
+              <span class="it-msg">{{ lastMessage(i) }}</span>
+              <span class="it-foot">
+                @if (i.status === 'open' && i.priority === 'urgent') { <span class="chip sm danger">Urgente</span> }
+                @else if (i.status !== 'open') { <span class="chip sm" [class.success]="i.status === 'answered'">{{ statusLabel[i.status] }}</span> }
+                <span class="it-stage truncate">{{ i.journeyTitle }} · {{ i.stageTitle }}</span>
+              </span>
+            </span>
+          </button>
+        } @empty {
+          <div class="empty">
+            <div class="empty-icon"><pd-icon name="circle-check" [size]="22" /></div>
+            <h3>Bandeja al día</h3>
+            <p>No hay consultas en esta vista.</p>
+          </div>
+        }
+      }
+    </div>
+  </section>
+
+  <!-- Panel 3: hilo -->
+  <section class="thread-pane">
+    @if (selected(); as s) {
+      <header class="tp-head">
+        <div class="person">
+          <pd-avatar [name]="s.patientName" [color]="s.patientAvatarColor" [size]="40" />
+          <div>
+            <div class="name">{{ s.patientName }}</div>
+            <div class="meta">{{ s.journeyTitle }} · Etapa «{{ s.stageTitle }}»</div>
+          </div>
+        </div>
+        <span class="spacer"></span>
+        <span class="chip" [class.danger]="s.priority === 'urgent'" [class.warning]="s.priority === 'normal'">Prioridad {{ prioLabel[s.priority].toLowerCase() }}</span>
+        <a class="btn btn-secondary sm" [routerLink]="['/pacientes', s.patientId]" [queryParams]="{ tab: 'consultas' }"><pd-icon name="user" [size]="14" /> Ver ficha</a>
+      </header>
+
+      @if (patient(); as p) {
+        <div class="context">
+          <div class="ctx">
+            <span class="ctx-label">Etapa actual</span>
+            <span class="ctx-val">{{ p.currentStage }} <span class="subtle">· {{ p.currentStageIndex + 1 }}/{{ p.totalStages }}</span></span>
+            <pd-stage-bar [current]="p.currentStageIndex" [total]="p.totalStages" [color]="p.journeyColor" />
+          </div>
+          <div class="ctx">
+            <span class="ctx-label">Quién actúa</span>
+            <pd-actor-chip [actor]="p.actor" [small]="true" />
+          </div>
+          <div class="ctx">
+            <span class="ctx-label">Días en etapa</span>
+            <span class="ctx-val num">{{ p.daysInStage }} días</span>
+          </div>
+          <div class="ctx">
+            <span class="ctx-label">Próxima cita</span>
+            <span class="ctx-val">{{ apptText(p) }}</span>
+          </div>
+          <div class="ctx">
+            <span class="ctx-label">Consultas</span>
+            <span class="ctx-val num">{{ patientInquiries() }} en total</span>
+          </div>
+        </div>
+      }
+
+      <pd-inquiry-thread class="thread" [inquiry]="s" [patientName]="s.patientName" [avatarColor]="s.patientAvatarColor" (replied)="onReplied($event)" />
+    } @else if (!loading()) {
+      <div class="empty tp-empty">
+        <div class="empty-icon"><pd-icon name="messages-square" [size]="22" /></div>
+        <h3>Selecciona una consulta</h3>
+        <p>Verás el hilo completo con el contexto del paciente y podrás responder desde aquí.</p>
+      </div>
+    }
+  </section>
+</div>

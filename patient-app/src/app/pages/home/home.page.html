@@ -1,0 +1,239 @@
+<ion-header class="pd-header" [translucent]="true">
+  <ion-toolbar>
+    <div slot="start" class="brand">
+      <span class="brand-logo">{{ store.clinic()?.logoInitials || 'PD' }}</span>
+      <span class="brand-name">{{ store.clinic()?.name || 'Portal Doc' }}</span>
+    </div>
+    <ion-buttons slot="end">
+      <pd-avatar-button />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($any($event))">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="pd-page">
+    @if (store.state() === 'error') {
+      <pd-error-state (retry)="retry()" />
+    } @else if (!store.journey()) {
+      <!-- Skeleton -->
+      <div class="greet">
+        <span class="pd-skel" style="width: 110px; height: 14px"></span>
+        <span class="pd-skel" style="width: 180px; height: 30px; margin-top: 10px"></span>
+      </div>
+      <div class="pd-skel" style="height: 290px; border-radius: 26px"></div>
+      <div class="pd-skel" style="height: 120px; border-radius: 24px; margin-top: 16px"></div>
+      <div class="pd-skel" style="height: 160px; border-radius: 24px; margin-top: 16px"></div>
+    } @else {
+      @let j = store.journey()!;
+      @let s = status()!;
+
+      <!-- Saludo -->
+      <header class="greet pd-enter">
+        <p class="pd-muted">{{ greeting }},</p>
+        <h1>Hola, {{ name() }}</h1>
+      </header>
+
+      <!-- AHORA MISMO -->
+      <section class="hero pd-enter" style="--i: 1" aria-labelledby="now-title">
+        <div class="hero-top">
+          <span class="live"><span class="live-dot"></span>Ahora mismo</span>
+          <span class="hero-updated">{{ f.timeAgo(s.updatedAt) }}</span>
+        </div>
+        <h2 id="now-title">{{ s.headline }}</h2>
+        @if (s.detail) {
+          <p class="hero-detail">{{ s.detail }}</p>
+        }
+
+        <div class="actor actor--{{ actor().tone }}">
+          <span class="actor-icon"><ion-icon [name]="actor().icon"></ion-icon></span>
+          <span class="actor-text">
+            @switch (s.actor) {
+              @case ('patient') {
+                <strong>Necesitamos algo de ti</strong>
+                <small>
+                  @if (store.pendingPatientActions().length) {
+                    Tienes {{ store.pendingPatientActions().length }}
+                    {{ store.pendingPatientActions().length === 1 ? 'tarea pendiente' : 'tareas pendientes' }}
+                  } @else {
+                    Revisa las indicaciones de tu clínica
+                  }
+                </small>
+              }
+              @case ('clinic') {
+                <strong>Le toca a la clínica</strong>
+                <small>No necesitas hacer nada. Te avisaremos.</small>
+              }
+              @default {
+                <strong>No necesitas realizar ninguna acción ahora</strong>
+                <small>Todo va según lo previsto.</small>
+              }
+            }
+          </span>
+        </div>
+
+        <div class="next">
+          <span class="next-icon"><ion-icon name="arrow-forward"></ion-icon></span>
+          <div class="next-body">
+            <span class="next-label">Próximo paso</span>
+            <p>{{ s.nextStep }}</p>
+            @if (s.estimatedDate) {
+              <span class="next-eta"><ion-icon name="time-outline"></ion-icon> Aproximadamente el {{ f.shortDate(s.estimatedDate) }}</span>
+            }
+          </div>
+        </div>
+
+        @if (updatedBy(); as p) {
+          <div class="hero-by">
+            <span class="pd-avatar pd-avatar--sm" [style.background]="p.color">{{ p.initials }}</span>
+            <span>Actualizado por <strong>{{ p.name }}</strong></span>
+          </div>
+        }
+      </section>
+
+      <!-- Próxima cita -->
+      @if (appt(); as a) {
+        <section class="pd-section pd-enter" style="--i: 2">
+          <div class="pd-section-head">
+            <h2>Próxima cita</h2>
+            <span class="pd-chip pd-chip--sm pd-chip--clinic">{{ f.relativeDay(a.date) }}</span>
+          </div>
+          <div class="pd-card appt">
+            <div class="appt-main">
+              <div class="date-tile">
+                <span class="dt-month">{{ f.monthShort(a.date) }}</span>
+                <span class="dt-day">{{ dayNum(a.date) }}</span>
+                <span class="dt-week">{{ f.weekdayShort(a.date) }}</span>
+              </div>
+              <div class="appt-body">
+                <h3>{{ a.title }}</h3>
+                <p class="appt-line"><ion-icon name="time-outline"></ion-icon>{{ f.time(a.date) }} · {{ a.durationMin }} min</p>
+                <p class="appt-line"><ion-icon name="location-outline"></ion-icon>{{ a.location }}</p>
+                @if (apptPro(); as p) {
+                  <p class="appt-line appt-pro">
+                    <span class="pd-avatar pd-avatar--sm" [style.background]="p.color">{{ p.initials }}</span>
+                    <span>{{ p.name }} <span class="pd-muted">· {{ p.role }}</span></span>
+                  </p>
+                }
+              </div>
+            </div>
+            @if (a.preparation) {
+              <div class="pd-note pd-note--patient prep">
+                <ion-icon name="clipboard"></ion-icon>
+                <span><strong>Antes de venir:</strong> {{ a.preparation }}</span>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Progreso del journey -->
+      <section class="pd-section pd-enter" style="--i: 3">
+        <button type="button" class="pd-card journey" (click)="tab('/tabs/tratamiento')">
+          <div class="journey-top">
+            <div>
+              <span class="pd-eyebrow">{{ j.specialty }}</span>
+              <h3>{{ j.title }}</h3>
+            </div>
+            <span class="journey-pct">{{ j.progress }}<small>%</small></span>
+          </div>
+          <pd-stage-progress [stages]="j.stages" [current]="j.currentStageIndex" />
+          <div class="journey-foot">
+            <span>Etapa {{ j.currentStageIndex + 1 }} de {{ j.stages.length }} · <strong>{{ store.currentStage()?.title }}</strong></span>
+            <ion-icon name="chevron-forward"></ion-icon>
+          </div>
+        </button>
+      </section>
+
+      <!-- Tienes que hacer -->
+      <section class="pd-section pd-enter" style="--i: 4">
+        <div class="pd-section-head">
+          <h2>Tienes que hacer</h2>
+          @if (todo().length) {
+            <span class="pd-muted pd-small">{{ todoDone() }} de {{ todo().length }} hechas</span>
+          }
+        </div>
+        @if (todo().length === 0 || store.pendingPatientActions().length === 0) {
+          <div class="pd-card all-done">
+            <span class="pd-icon pd-icon--none"><ion-icon name="checkmark-done"></ion-icon></span>
+            <div>
+              <strong>¡Todo al día!</strong>
+              <p class="pd-muted">No tienes tareas pendientes. Si surge algo, te lo diremos aquí.</p>
+            </div>
+          </div>
+        }
+        @if (todo().length) {
+          <div class="pd-card todo">
+            @for (a of todo(); track a.id) {
+              <button type="button" class="pd-row todo-row" [class.todo-row--done]="a.done" (click)="toggle(a)" [attr.aria-pressed]="a.done">
+                <span class="pd-check pd-check--patient" [class.pd-check--on]="a.done"><ion-icon name="checkmark"></ion-icon></span>
+                <span class="pd-row__body">
+                  <span class="pd-row__title">{{ a.label }}</span>
+                  @if (dueLabel(a); as due) {
+                    <span class="pd-row__meta" [class.overdue]="isOverdue(a)">
+                      <ion-icon name="calendar-outline"></ion-icon> {{ due }}
+                    </span>
+                  }
+                </span>
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Instrucciones importantes sin leer -->
+      @if (store.unreadImportant().length) {
+        <section class="pd-section pd-enter" style="--i: 5">
+          <div class="pd-section-head">
+            <h2>Importante para ti</h2>
+            <span class="pd-chip pd-chip--sm pd-chip--patient">{{ store.unreadImportant().length }} sin leer</span>
+          </div>
+          <div class="important">
+            @for (i of store.unreadImportant(); track i.id) {
+              <button type="button" class="pd-card imp" (click)="openInstruction(i)">
+                <span class="pd-icon pd-icon--patient"><ion-icon name="alert-circle"></ion-icon></span>
+                <span class="pd-row__body">
+                  <span class="pd-row__title">{{ insTitle(i) }}</span>
+                  @if (insPreview(i)) {
+                    <span class="pd-row__meta imp-body">{{ insPreview(i) }}</span>
+                  }
+                </span>
+                <ion-icon class="pd-row__chev" name="chevron-forward"></ion-icon>
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Accesos rápidos -->
+      <section class="pd-section pd-enter" style="--i: 6">
+        <div class="pd-section-head"><h2>¿Necesitas algo?</h2></div>
+        <div class="quick">
+          <button type="button" class="quick-tile quick-tile--ask" (click)="go('/consultas/nueva')">
+            <span class="pd-icon"><ion-icon name="chatbubble-ellipses"></ion-icon></span>
+            <strong>Tengo una duda</strong>
+            <small>Te respondemos por aquí, sin llamadas</small>
+          </button>
+          <button type="button" class="quick-tile quick-tile--feel" (click)="tab('/tabs/diario')">
+            <span class="pd-icon pd-icon--none"><ion-icon name="heart"></ion-icon></span>
+            <strong>Registrar cómo me siento</strong>
+            <small>Tu diario de seguimiento</small>
+          </button>
+        </div>
+      </section>
+
+      @if (store.clinic(); as c) {
+        <a class="call pd-enter" style="--i: 7" [href]="'tel:' + c.phone">
+          <span class="pd-icon pd-icon--sm pd-icon--muted"><ion-icon name="call"></ion-icon></span>
+          <span>
+            <strong>¿Es urgente?</strong> Llama a {{ c.name }}
+            <span class="phone">{{ c.phone }}</span>
+          </span>
+        </a>
+      }
+    }
+  </div>
+</ion-content>

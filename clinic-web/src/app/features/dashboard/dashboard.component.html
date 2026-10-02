@@ -1,0 +1,201 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">{{ today }}</div>
+      <h1>{{ greeting }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
+      <p>
+        @if (loading()) { Preparando el resumen de hoy… }
+        @else {
+          Tienes <strong>{{ store.openCount() }}</strong> consultas abiertas
+          @if (store.urgentCount()) { (<span class="urgent-text">{{ store.urgentCount() }} urgentes</span>) }
+          y <strong>{{ todayCount() }}</strong> citas hoy.
+        }
+      </p>
+    </div>
+    <div class="row">
+      <a class="btn btn-secondary" routerLink="/analytics"><pd-icon name="chart-column" [size]="16" /> Ver fricciones</a>
+      <a class="btn btn-primary" routerLink="/consultas"><pd-icon name="messages-square" [size]="16" /> Responder consultas</a>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="card empty error">
+      <div class="empty-icon"><pd-icon name="circle-alert" [size]="22" /></div>
+      <h3>No hemos podido cargar el panel</h3>
+      <p>{{ error() }}</p>
+      <button class="btn btn-secondary sm" (click)="load()"><pd-icon name="rotate-ccw" [size]="14" /> Reintentar</button>
+    </div>
+  } @else {
+    <!-- KPIs -->
+    <section class="kpis" aria-label="Indicadores">
+      @if (loading()) {
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <div class="card kpi"><div class="skeleton line" style="width: 55%"></div><div class="skeleton" style="height: 30px; width: 40%; margin-top: 14px"></div><div class="skeleton line" style="width: 70%; margin-top: 14px"></div></div>
+        }
+      } @else {
+        @for (k of kpis(); track k.label) {
+          <a class="card kpi" [class.has-link]="!!k.link" [routerLink]="k.link ?? null">
+            <div class="kpi-top">
+              <span class="kpi-label">{{ k.label }}</span>
+              <span class="kpi-ic" [class.danger]="k.tone === 'danger'"><pd-icon [name]="k.icon" [size]="15" /></span>
+            </div>
+            <div class="kpi-mid">
+              <span class="kpi-value">{{ k.value }}@if (k.unit) {<small>{{ k.unit }}</small>}</span>
+              @if (k.trend?.length) { <pd-sparkline [values]="k.trend!" [w]="84" [h]="30" [label]="'Tendencia semanal de ' + k.label" /> }
+            </div>
+            <div class="kpi-foot">
+              @if (k.delta) {
+                <span class="delta" [class.good]="k.delta.good" [class.bad]="!k.delta.good">
+                  <pd-icon [name]="k.delta.up ? 'trending-up' : 'trending-down'" [size]="13" /> {{ k.delta.text }}
+                </span>
+              }
+              <span class="kpi-foot-text" [class.danger]="k.tone === 'danger'">{{ k.foot }}</span>
+            </div>
+          </a>
+        }
+      }
+    </section>
+
+    <div class="grid">
+      <div class="col">
+        <!-- Requieren atención -->
+        <section class="card">
+          <div class="card-head">
+            <h2>Requieren atención</h2>
+            @if (!loading()) { <span class="badge" [class.danger]="attention().length > 0" [class.neutral]="!attention().length">{{ attention().length }}</span> }
+            <span class="hint">Consultas urgentes y pacientes con alertas</span>
+          </div>
+          <div class="card-body att-body">
+            @if (loading()) {
+              @for (i of [1, 2, 3]; track i) {
+                <div class="att-item"><div class="skeleton circle" style="width: 36px; height: 36px"></div><div style="flex: 1"><div class="skeleton line" style="width: 40%"></div><div class="skeleton line" style="width: 65%; margin-top: 8px"></div></div></div>
+              }
+            } @else if (!attention().length) {
+              <div class="empty">
+                <div class="empty-icon"><pd-icon name="circle-check" [size]="22" /></div>
+                <h3>Todo bajo control</h3>
+                <p>No hay consultas urgentes ni pacientes con alertas ahora mismo.</p>
+              </div>
+            } @else {
+              @for (it of attention(); track it.key) {
+                <a class="att-item" [routerLink]="it.link" [queryParams]="it.query ?? null" [class.danger]="it.tone === 'danger'">
+                  <pd-avatar [name]="it.name" [color]="it.color" [size]="36" />
+                  <div class="att-main">
+                    <div class="att-name">{{ it.name }} <span class="att-when">· {{ timeAgo(it.at) }}</span></div>
+                    <div class="att-title"><pd-icon [name]="it.icon" [size]="14" /> {{ it.title }}</div>
+                    <div class="att-detail">{{ it.detail }}</div>
+                  </div>
+                  <span class="chip sm" [class.danger]="it.tone === 'danger'" [class.warning]="it.tone === 'warning'">{{ it.tone === 'danger' ? 'Urgente' : 'Atención alta' }}</span>
+                  <pd-icon name="chevron-right" [size]="16" class="att-go" />
+                </a>
+              }
+            }
+          </div>
+        </section>
+
+        <!-- Actividad -->
+        <section class="card">
+          <div class="card-head">
+            <h2>Actividad reciente</h2>
+            <span class="live"><span class="live-dot"></span> En directo</span>
+          </div>
+          <div class="card-body feed">
+            @if (loading()) {
+              @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton line" style="margin: 14px 0; width: 90%"></div> }
+            } @else if (!activity().length) {
+              <div class="empty"><p>Sin actividad todavía.</p></div>
+            } @else {
+              @for (e of activity(); track e.id) {
+                <a class="ev" [routerLink]="['/pacientes', e.patientId]" [class]="'t-' + e.type">
+                  <span class="ev-ic"><pd-icon [name]="activityIcon[e.type]" [size]="14" /></span>
+                  <span class="ev-main">
+                    <span class="ev-text"><strong>{{ e.patientName }}</strong> {{ e.text }}</span>
+                    <span class="ev-when">{{ timeAgo(e.at) }}</span>
+                  </span>
+                </a>
+              }
+            }
+          </div>
+        </section>
+      </div>
+
+      <div class="col side">
+        <!-- Citas -->
+        <section class="card">
+          <div class="card-head">
+            <h2>Próximas citas</h2>
+            <span class="hint">Hoy y siguientes</span>
+          </div>
+          <div class="card-body appts">
+            @if (loading()) {
+              @for (i of [1, 2, 3]; track i) { <div class="skeleton" style="height: 46px; margin-bottom: 8px"></div> }
+            } @else if (!appointments().length) {
+              <div class="empty"><div class="empty-icon"><pd-icon name="calendar" [size]="22" /></div><p>No hay citas programadas.</p></div>
+            } @else {
+              @for (g of appointments(); track g.day) {
+                <div class="appt-day"><strong>{{ g.day }}</strong><span>{{ g.date }}</span></div>
+                @for (it of g.items; track it.a.id) {
+                  <a class="appt" [routerLink]="['/pacientes', it.p.id]" [class.today]="g.day === 'Hoy'">
+                    <span class="appt-time num">{{ fmtTime(it.a.date) }}</span>
+                    <span class="appt-bar" [style.background]="it.p.journeyColor"></span>
+                    <span class="appt-main">
+                      <span class="appt-title truncate">{{ it.a.title }}</span>
+                      <span class="appt-meta truncate">{{ fullName(it.p) }} · {{ it.a.location }}</span>
+                    </span>
+                    <span class="appt-dur">{{ it.a.durationMin }} min</span>
+                  </a>
+                }
+              }
+            }
+          </div>
+        </section>
+
+      </div>
+    </div>
+    <!-- Pipeline -->
+    <section class="card pipe-card">
+      <div class="card-head">
+        <h2>Pipeline por etapa</h2>
+        <span class="hint">{{ pipelineTotal() }} pacientes</span>
+        <div class="actions">
+          <select class="select sm pipe-select" [value]="pipelineTemplate()" (change)="pipelineTemplate.set($any($event.target).value)" aria-label="Journey">
+            @for (t of pipelineTemplates(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+          </select>
+        </div>
+      </div>
+      <div class="card-body">
+        @if (loading()) {
+          <div class="pipeline">@for (i of [1, 2, 3, 4, 5]; track i) { <div class="skeleton" style="height: 120px"></div> }</div>
+        } @else if (!pipeline().length) {
+          <div class="empty"><p>No hay plantillas de journey todavía.</p></div>
+        } @else {
+          <div class="pipeline">
+            @for (s of pipeline(); track s.key; let i = $index) {
+              <div class="stage-col" [class.empty-col]="!s.patients.length">
+                <div class="sc-head">
+                  <span class="sc-index" [style.background]="s.color">{{ i + 1 }}</span>
+                  <span class="sc-title" [title]="s.title">{{ s.title }}</span>
+                </div>
+                <div class="sc-count">
+                  <span class="num">{{ s.patients.length }}</span>
+                  @if (s.overdue) { <span class="sc-over" [title]="s.overdue + ' superan la duración típica (' + s.typicalDays + ' d)'"><pd-icon name="clock" [size]="12" /> {{ s.overdue }}</span> }
+                </div>
+                <div class="sc-people">
+                  @for (p of s.patients.slice(0, 6); track p.id) {
+                    <a class="sc-person" [routerLink]="['/pacientes', p.id]" [title]="fullName(p) + ' · ' + p.daysInStage + ' días en etapa'">
+                      <pd-avatar [name]="fullName(p)" [color]="p.avatarColor" [size]="24" />
+                      <span class="truncate">{{ p.firstName }} {{ p.lastName.split(' ')[0] }}</span>
+                      @if (p.attention === 'high') { <span class="alert-dot"></span> }
+                    </a>
+                  }
+                  @if (s.patients.length > 6) { <span class="sc-more">+{{ s.patients.length - 6 }} más</span> }
+                  @if (!s.patients.length) { <span class="sc-none">Sin pacientes</span> }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

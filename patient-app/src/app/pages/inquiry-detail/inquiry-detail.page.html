@@ -1,0 +1,123 @@
+<ion-header class="pd-header" [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/consultas" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>
+      <span class="t-main">{{ inquiry()?.reason || 'Consulta' }}</span>
+      @if (status(); as s) {
+        <span class="t-sub" [class]="'t-sub--' + s.tone">{{ s.label }}</span>
+      }
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="chat-content">
+  <div class="chat">
+    @if (inquiry(); as q) {
+      <!-- Contexto de la consulta -->
+      <section class="ctx pd-enter">
+        <span class="pd-icon" [class.pd-icon--danger]="q.priority === 'urgent'"><ion-icon [name]="cat()!.icon"></ion-icon></span>
+        <div class="ctx-body">
+          <span class="pd-eyebrow">{{ cat()!.title }}</span>
+          <strong>{{ q.reason }}</strong>
+          <div class="ctx-chips">
+            @if (q.severity !== undefined && q.severity !== null) {
+              <span class="pd-chip pd-chip--sm" [style.background]="pain().soft" [style.color]="pain().color">
+                Intensidad {{ q.severity }}/10
+              </span>
+            }
+            @if (q.priority === 'urgent') {
+              <span class="pd-chip pd-chip--sm pd-chip--danger"><ion-icon name="warning"></ion-icon>Prioritaria</span>
+            }
+            @if (stage(); as st) {
+              <span class="pd-chip pd-chip--sm pd-chip--muted">{{ st.title }}</span>
+            }
+          </div>
+        </div>
+      </section>
+
+      @for (g of groups(); track g.label) {
+        <div class="day"><span>{{ g.label }}</span></div>
+        @for (m of g.messages; track m.id; let i = $index) {
+          @if (m.from === 'clinic') {
+            <div class="msg msg--clinic">
+              @if (author(m); as p) {
+                <span class="pd-avatar pd-avatar--sm" [style.background]="p.color">{{ p.initials }}</span>
+              } @else {
+                <span class="pd-avatar pd-avatar--sm">{{ store.clinic()?.logoInitials || 'C' }}</span>
+              }
+              <div class="bubble-wrap">
+                <span class="who">{{ author(m)?.name || store.clinic()?.name || 'Clínica' }}@if (author(m); as p) {<span class="role"> · {{ p.role }}</span>}</span>
+                <div class="bubble">{{ m.text }}</div>
+                <span class="at">{{ time(m.at) }}</span>
+              </div>
+            </div>
+          } @else {
+            <div class="msg msg--patient">
+              <div class="bubble-wrap">
+                <div class="bubble">{{ m.text }}</div>
+                <span class="at">{{ time(m.at) }} <ion-icon name="checkmark-done"></ion-icon></span>
+              </div>
+            </div>
+          }
+        }
+      }
+
+      @if (waiting()) {
+        <div class="waiting pd-enter">
+          <span class="typing"><i></i><i></i><i></i></span>
+          <span>
+            Tu consulta está en manos de la clínica.
+            @if (assigned(); as p) {
+              <strong>{{ p.name }}</strong> la está revisando.
+            } @else {
+              Te responderemos lo antes posible.
+            }
+          </span>
+        </div>
+      }
+      @if (q.status === 'closed') {
+        <div class="closed">
+          <ion-icon name="checkmark-done"></ion-icon>
+          Consulta cerrada. Si necesitas algo más, abre una nueva consulta.
+        </div>
+      }
+    } @else if (store.inquiriesState() === 'error') {
+      <pd-error-state (retry)="retry()" />
+    } @else if (store.inquiriesState() === 'loading' || store.inquiriesState() === 'idle') {
+      <div class="pd-skel" style="height: 84px; border-radius: 20px"></div>
+      <div class="pd-skel" style="height: 64px; width: 70%; margin: 24px 0 0 auto; border-radius: 20px"></div>
+      <div class="pd-skel" style="height: 84px; width: 75%; margin-top: 14px; border-radius: 20px"></div>
+    } @else {
+      <pd-empty-state icon="chatbubbles" tone="muted" title="No encontramos esta consulta" message="Puede que se haya cerrado o eliminado. Vuelve a Consultas para ver todas." />
+    }
+  </div>
+</ion-content>
+
+@if (inquiry(); as q) {
+  @if (q.status !== 'closed') {
+    <ion-footer class="composer">
+      <div class="composer-inner">
+        <ion-textarea
+          class="composer-input"
+          [autoGrow]="true"
+          [rows]="1"
+          [maxlength]="1000"
+          placeholder="Escribe un mensaje…"
+          aria-label="Mensaje"
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event ?? '')"
+          (keydown)="onKey($event)"
+        ></ion-textarea>
+        <button type="button" class="send" [disabled]="!draft().trim() || sending()" (click)="send()" aria-label="Enviar">
+          @if (sending()) {
+            <ion-spinner name="crescent"></ion-spinner>
+          } @else {
+            <ion-icon name="arrow-up"></ion-icon>
+          }
+        </button>
+      </div>
+    </ion-footer>
+  }
+}

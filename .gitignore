@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+/api/data/
+# Capacitor: artefactos nativos generados
+patient-app/android/app/build/
+patient-app/android/.gradle/
+patient-app/ios/App/Pods/
+patient-app/ios/App/build/

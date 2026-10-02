@@ -1,0 +1,103 @@
+<ion-header class="pd-header" [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Consultas</ion-title>
+    <ion-buttons slot="end"><pd-avatar-button /></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Consultas</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($any($event))">
+    <ion-refresher-content refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="pd-page">
+    <button type="button" class="new pd-enter" (click)="create()">
+      <span class="new-icon"><ion-icon name="chatbubble-ellipses"></ion-icon></span>
+      <span class="new-text">
+        <strong>Nueva consulta</strong>
+        <small>Elige el motivo y te responderemos por aquí. Sin llamadas ni esperas.</small>
+      </span>
+      <span class="new-arrow"><ion-icon name="arrow-forward"></ion-icon></span>
+    </button>
+
+    @if (store.inquiriesState() === 'error') {
+      <pd-error-state (retry)="retry()" />
+    } @else if (store.inquiriesState() === 'loading' && !store.inquiries().length) {
+      @for (n of [1, 2, 3]; track n) {
+        <div class="pd-skel" style="height: 92px; border-radius: 22px; margin-top: 12px"></div>
+      }
+    } @else if (!store.inquiries().length) {
+      <pd-empty-state
+        icon="chatbubbles"
+        title="Aún no tienes consultas"
+        message="Si te surge cualquier duda sobre tu tratamiento, citas o documentos, pregúntanos aquí. Queda todo registrado."
+      />
+    } @else {
+      @if (active().length) {
+        <div class="pd-section-head head">
+          <h2>En curso</h2>
+          <span class="pd-muted pd-small">{{ active().length }}</span>
+        </div>
+        <div class="list">
+          @for (i of active(); track i.id; let idx = $index) {
+            <ng-container *ngTemplateOutlet="row; context: { $implicit: i, idx: idx }" />
+          }
+        </div>
+      }
+      @if (closed().length) {
+        <div class="pd-section-head head">
+          <h2>Cerradas</h2>
+          <span class="pd-muted pd-small">{{ closed().length }}</span>
+        </div>
+        <div class="list">
+          @for (i of closed(); track i.id; let idx = $index) {
+            <ng-container *ngTemplateOutlet="row; context: { $implicit: i, idx: idx + active().length }" />
+          }
+        </div>
+      }
+    }
+
+    <p class="hint">
+      <ion-icon name="information-circle"></ion-icon>
+      <span>Para urgencias fuera de horario llama al <strong>112</strong>.</span>
+    </p>
+  </div>
+
+  <ng-template #row let-i let-idx="idx">
+    <button type="button" class="inq pd-enter" [style.--i]="idx + 1" [class.inq--answered]="i.status === 'answered'" [class.inq--closed]="i.status === 'closed'" (click)="open(i)">
+      <span class="pd-icon" [class.pd-icon--danger]="i.priority === 'urgent' && i.status !== 'closed'" [class.pd-icon--muted]="i.status === 'closed'">
+        <ion-icon [name]="cat(i.category).icon"></ion-icon>
+      </span>
+      <span class="inq-body">
+        <span class="inq-top">
+          <span class="inq-title">{{ i.reason }}</span>
+          <span class="inq-time">{{ ago(i.updatedAt) }}</span>
+        </span>
+        <span class="inq-cat">
+          {{ cat(i.category).title }}
+          @if (i.severity !== undefined && i.severity !== null) {
+            · Intensidad {{ i.severity }}/10
+          }
+        </span>
+        <span class="inq-preview">{{ preview(i) }}</span>
+        <span class="inq-chips">
+          <span class="pd-chip pd-chip--sm" [class]="'pd-chip--' + st(i).tone">
+            <ion-icon [name]="st(i).icon"></ion-icon>{{ st(i).label }}
+          </span>
+          @if (i.status === 'open') {
+            <span class="waiting">Esperando respuesta de la clínica</span>
+          }
+          @if (i.status === 'answered') {
+            <span class="waiting waiting--new">Nueva respuesta</span>
+          }
+        </span>
+      </span>
+    </button>
+  </ng-template>
+</ion-content>

@@ -1,0 +1,134 @@
+<div class="shell" [class.collapsed]="collapsed()" [class.mobile-open]="mobileOpen()">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="9" fill="#0F766E"/><path d="M10 22.5V9.5h6.5a5 5 0 0 1 0 10H13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22.5" cy="22.5" r="2.3" fill="#5EEAD4"/></svg>
+      </div>
+      <div class="brand-text">
+        <span class="product">Portal Doc</span>
+        <span class="tag">Profesional</span>
+      </div>
+    </div>
+
+    <div class="clinic-card" [title]="clinicName()">
+      <span class="clinic-logo">{{ clinicInitials() }}</span>
+      <div class="clinic-text">
+        <span class="clinic-name truncate">{{ clinicName() }}</span>
+        <span class="clinic-city truncate">{{ store.clinic()?.city ?? '—' }}</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Navegación principal">
+      <span class="nav-label">Trabajo diario</span>
+      @for (item of nav; track item.path) {
+        <a class="nav-item" [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }" [title]="item.label">
+          <pd-icon [name]="item.icon" [size]="18" />
+          <span class="nav-text">{{ item.label }}</span>
+          @if (item.badge === 'inquiries' && store.openCount() > 0) {
+            <span class="nav-badge" [class.urgent]="store.urgentCount() > 0">{{ store.openCount() }}</span>
+          }
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="value-note">
+        <pd-icon name="sparkles" [size]="15" />
+        <span class="nav-text">Cada estado claro es una llamada menos.</span>
+      </div>
+      <button class="nav-item collapse-btn" type="button" (click)="toggleSidebar()" [title]="collapsed() ? 'Expandir menú' : 'Contraer menú'">
+        <pd-icon name="panel-left" [size]="18" />
+        <span class="nav-text">Contraer menú</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="scrim" (click)="mobileOpen.set(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost icon-only menu-btn" type="button" (click)="toggleSidebar()" aria-label="Menú">
+        <pd-icon name="menu" [size]="19" />
+      </button>
+
+      <div class="search" [class.open]="searchOpen() && query().trim().length > 0">
+        <pd-icon name="search" [size]="16" class="search-icon" />
+        <input
+          #searchInput
+          type="search"
+          placeholder="Buscar pacientes por nombre, email o teléfono…"
+          [value]="query()"
+          (input)="onSearch(searchInput.value)"
+          (keydown)="onSearchKey($event)"
+          (focus)="searchOpen.set(true)"
+          (blur)="onSearchBlur()"
+          aria-label="Buscar pacientes"
+          autocomplete="off"
+        />
+        <span class="kbd search-kbd">{{ isMac ? '⌘' : 'Ctrl' }} K</span>
+
+        @if (searchOpen() && query().trim()) {
+          <div class="search-pop" role="listbox">
+            @if (searching() && !results().length) {
+              <div class="search-empty"><span class="skeleton line" style="width: 60%"></span></div>
+            } @else if (!results().length) {
+              <div class="search-empty">Sin resultados para «{{ query() }}»</div>
+            } @else {
+              <div class="search-head">Pacientes</div>
+              @for (p of results(); track p.id; let i = $index) {
+                <button type="button" class="search-item" [class.active]="i === activeIdx()" (mousedown)="openPatient(p)" (mouseenter)="activeIdx.set(i)">
+                  <pd-avatar [name]="fullName(p)" [color]="p.avatarColor" [size]="28" />
+                  <span class="si-main">
+                    <span class="si-name">{{ fullName(p) }}</span>
+                    <span class="si-meta">{{ p.journeyTitle }} · {{ p.currentStage }}</span>
+                  </span>
+                  @if (p.attention === 'high') { <span class="chip sm danger">Atención</span> }
+                  <pd-icon name="corner-down-left" [size]="14" class="si-enter" />
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      <div class="top-actions">
+        <a class="btn btn-ghost icon-only" routerLink="/consultas" [title]="store.openCount() + ' consultas abiertas'">
+          <pd-icon name="bell" [size]="18" />
+          @if (store.urgentCount() > 0) { <span class="bell-dot"></span> }
+        </a>
+        <button class="btn btn-primary" type="button" (click)="store.newPatientOpen.set(true)">
+          <pd-icon name="user-plus" [size]="16" />
+          <span class="np-text">Nuevo paciente</span>
+        </button>
+
+        <div class="user">
+          <button class="user-btn" type="button" (click)="userMenu.set(!userMenu())" [attr.aria-expanded]="userMenu()">
+            <pd-avatar [name]="displayName()" [label]="myInitials()" [color]="store.me()?.color ?? '#0F766E'" [size]="34" />
+            <span class="user-text">
+              <span class="user-name">{{ displayName() }}</span>
+              <span class="user-role">{{ role() }}</span>
+            </span>
+            <pd-icon name="chevron-down" [size]="15" class="subtle" />
+          </button>
+          @if (userMenu()) {
+            <div class="user-pop">
+              <div class="up-head">
+                <strong>{{ displayName() }}</strong>
+                <span class="muted small">{{ role() }} · {{ clinicName() }}</span>
+              </div>
+              <button type="button" class="up-item" (click)="logout()"><pd-icon name="log-out" [size]="16" /> Cerrar sesión</button>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+@if (store.newPatientOpen()) {
+  <pd-new-patient-modal (closed)="store.newPatientOpen.set(false)" />
+}

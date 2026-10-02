@@ -1,0 +1,175 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Analytics</div>
+      <h1>Puntos de fricción</h1>
+      <p>Dónde se generan dudas, retrasos y llamadas en el recorrido del paciente — y qué cambiar en cada journey.</p>
+    </div>
+    <div class="period"><pd-icon name="calendar-days" [size]="15" /> Últimas 12 semanas</div>
+  </div>
+
+  @if (error()) {
+    <div class="card empty error">
+      <div class="empty-icon"><pd-icon name="circle-alert" [size]="22" /></div>
+      <h3>No hemos podido cargar la analítica</h3>
+      <p>{{ error() }}</p>
+      <button class="btn btn-secondary sm" (click)="load()"><pd-icon name="rotate-ccw" [size]="14" /> Reintentar</button>
+    </div>
+  } @else if (loading() || !data()) {
+    <div class="tiles">@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton" style="height: 104px; border-radius: 14px"></div> }</div>
+    <div class="row2"><div class="skeleton" style="height: 340px; border-radius: 14px"></div><div class="skeleton" style="height: 340px; border-radius: 14px"></div></div>
+  } @else {
+    @let d = data()!;
+    <!-- Tiles -->
+    <section class="tiles">
+      <div class="card tile">
+        <span class="t-label">Consultas por el portal</span>
+        <span class="t-value">{{ portalShare().now }}<small>%</small></span>
+        <span class="t-foot"><span class="delta good"><pd-icon name="trending-up" [size]="12" /> +{{ portalShare().now - portalShare().first }} pts</span> desde hace 12 semanas</span>
+      </div>
+      <div class="card tile">
+        <span class="t-label">Llamadas evitadas · 30 d</span>
+        <span class="t-value">{{ fmtNumber(d.kpis.callsAvoided30d) }}</span>
+        <span class="t-foot"><span class="delta good"><pd-icon name="trending-down" [size]="12" /> −{{ phoneDrop() }} %</span> llamadas semanales</span>
+      </div>
+      <div class="card tile">
+        <span class="t-label">Horas administrativas ahorradas</span>
+        <span class="t-value">{{ fmtNumber(d.kpis.adminHoursSaved30d, 1) }}<small>h</small></span>
+        <span class="t-foot">Últimos 30 días · respuesta media {{ fmtNumber(d.kpis.avgResponseHours, 1) }} h</span>
+      </div>
+      <div class="card tile" [class.warn]="overdueStages() > 0">
+        <span class="t-label">Etapas por encima de lo previsto</span>
+        <span class="t-value">{{ overdueStages() }}<small> de {{ d.stageDurations.length }}</small></span>
+        <span class="t-foot">Satisfacción media {{ fmtNumber(d.kpis.satisfaction, 1) }}/5</span>
+      </div>
+    </section>
+
+    <div class="row2">
+      <!-- Evolución semanal -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Canal de las consultas</h2>
+            <div class="hint">Consultas semanales recibidas por portal frente a teléfono</div>
+          </div>
+          <div class="actions">
+            <div class="legend">
+              <span class="key"><span class="ln" [style.background]="s1"></span>Portal</span>
+              <span class="key"><span class="ln" [style.background]="s2"></span>Teléfono</span>
+            </div>
+            <button class="btn btn-ghost sm" (click)="toggleTable('weekly')">{{ tableView().weekly ? 'Gráfico' : 'Tabla' }}</button>
+          </div>
+        </div>
+        <div class="card-body">
+          @if (tableView().weekly) {
+            <div class="table-wrap mini-table">
+              <table class="table"><thead><tr><th>Semana</th><th class="right">Portal</th><th class="right">Teléfono</th><th class="right">% portal</th></tr></thead>
+                <tbody>@for (w of d.weeklyInquiries; track w.week) { <tr><td>{{ fmtDate(w.week) }}</td><td class="right">{{ w.portal }}</td><td class="right">{{ w.phone }}</td><td class="right">{{ w.portal + w.phone ? ((w.portal / (w.portal + w.phone)) * 100).toFixed(0) : 0 }} %</td></tr> }</tbody>
+              </table>
+            </div>
+          } @else {
+            <pd-line-chart [labels]="weekLabels()" [series]="weeklySeries()" [height]="270" [maxXLabels]="6" [area]="false" ariaLabel="Consultas semanales por portal y por teléfono" />
+          }
+          <p class="insight-line"><pd-icon name="sparkles" [size]="14" /><span>Las llamadas semanales han bajado un <strong>{{ phoneDrop() }} %</strong> mientras crecen las consultas estructuradas por el portal.</span></p>
+        </div>
+      </section>
+
+      <!-- Insights -->
+      <section class="card friction">
+        <div class="card-head">
+          <div>
+            <h2>Insights de fricción</h2>
+            <div class="hint">Ordenados por impacto: consultas, retrasos y síntomas</div>
+          </div>
+        </div>
+        <div class="card-body f-list">
+          @for (f of friction(); track f.stage + f.journey; let i = $index) {
+            <article class="f-card" [class]="'lv-' + f.level">
+              <div class="f-top">
+                <span class="f-rank">{{ i + 1 }}</span>
+                <div class="f-where">
+                  <strong>{{ f.stage }}</strong>
+                  <span>{{ f.journey }}</span>
+                </div>
+                <span class="f-score" [title]="'Índice de fricción ' + f.score + '/100'">{{ f.score }}</span>
+              </div>
+              <div class="meter" role="meter" [attr.aria-valuenow]="f.score" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Índice de fricción ' + f.score"><span [style.width.%]="f.score"></span></div>
+              <p class="f-insight">{{ f.insight }}</p>
+              @if (f.templateId) {
+                <a class="f-action" [routerLink]="['/journeys', f.templateId]">Ajustar journey <pd-icon name="arrow-right" [size]="13" /></a>
+              }
+            </article>
+          } @empty {
+            <div class="empty"><p>Sin puntos de fricción detectados.</p></div>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="row2 even">
+      <!-- Por etapa -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Consultas por etapa</h2>
+            <div class="hint">Dónde surgen más dudas durante el tratamiento</div>
+          </div>
+          <div class="actions"><button class="btn btn-ghost sm" (click)="toggleTable('stage')">{{ tableView().stage ? 'Gráfico' : 'Tabla' }}</button></div>
+        </div>
+        <div class="card-body">
+          @if (tableView().stage) {
+            <div class="table-wrap mini-table"><table class="table"><thead><tr><th>Etapa</th><th class="right">Consultas</th></tr></thead><tbody>@for (r of stageRows(); track r.label) { <tr><td>{{ r.label }}</td><td class="right">{{ r.values[0] }}</td></tr> }</tbody></table></div>
+          } @else {
+            <pd-hbar-chart [rows]="stageRows()" [colors]="[s1]" [labelWidth]="150" ariaLabel="Consultas por etapa" />
+          }
+        </div>
+      </section>
+
+      <!-- Por categoría -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Consultas por motivo</h2>
+            <div class="hint">{{ totalInquiries() }} consultas estructuradas
+              @if (topCategory(); as t) { · la más frecuente: {{ catLabel[t.category].toLowerCase() }} }
+            </div>
+          </div>
+          <div class="actions"><button class="btn btn-ghost sm" (click)="toggleTable('category')">{{ tableView().category ? 'Gráfico' : 'Tabla' }}</button></div>
+        </div>
+        <div class="card-body">
+          @if (tableView().category) {
+            <div class="table-wrap mini-table"><table class="table"><thead><tr><th>Motivo</th><th class="right">Consultas</th><th class="right">%</th></tr></thead><tbody>@for (r of categoryRows(); track r.label) { <tr><td>{{ r.label }}</td><td class="right">{{ r.values[0] }}</td><td class="right">{{ totalInquiries() ? ((r.values[0]! / totalInquiries()) * 100).toFixed(0) : 0 }} %</td></tr> }</tbody></table></div>
+          } @else {
+            <pd-hbar-chart [rows]="categoryRows()" [colors]="[s1]" [labelWidth]="110" ariaLabel="Consultas por motivo" />
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Duraciones -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Duración típica frente a real por etapa</h2>
+          <div class="hint">Días medios en cada etapa. Las etapas que se alargan generan incertidumbre y llamadas.</div>
+        </div>
+        <div class="actions">
+          <div class="legend">
+            <span class="key"><span class="sw" [style.background]="ref"></span>Típica (plantilla)</span>
+            <span class="key"><span class="sw" [style.background]="s1"></span>Real (media)</span>
+          </div>
+          <button class="btn btn-ghost sm" (click)="toggleTable('durations')">{{ tableView().durations ? 'Gráfico' : 'Tabla' }}</button>
+        </div>
+      </div>
+      <div class="card-body">
+        @if (tableView().durations) {
+          <div class="table-wrap mini-table"><table class="table"><thead><tr><th>Etapa</th><th class="right">Típica</th><th class="right">Real</th><th class="right">Diferencia</th></tr></thead>
+            <tbody>@for (s of d.stageDurations; track s.stage) { <tr><td>{{ s.stage }}</td><td class="right">{{ fmtNumber(s.typicalDays, 1) }} d</td><td class="right">{{ fmtNumber(s.actualDays, 1) }} d</td><td class="right" [class.over]="s.actualDays - s.typicalDays > 0.5">{{ s.actualDays - s.typicalDays > 0 ? '+' : '' }}{{ fmtNumber(s.actualDays - s.typicalDays, 1) }} d</td></tr> }</tbody>
+          </table></div>
+        } @else {
+          <pd-hbar-chart [rows]="durationRows()" [colors]="[ref, s1]" [seriesNames]="['Típica', 'Real']" [labelWidth]="190" [barH]="12" [rowGap]="14" suffix=" d" ariaLabel="Duración típica y real por etapa" />
+        }
+      </div>
+    </section>
+  }
+</div>

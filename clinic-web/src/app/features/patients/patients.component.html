@@ -1,0 +1,150 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Pacientes</h1>
+      <p>{{ all().length }} pacientes en tratamiento · {{ highCount() }} con atención alta</p>
+    </div>
+    <button class="btn btn-primary" (click)="store.newPatientOpen.set(true)"><pd-icon name="user-plus" [size]="16" /> Nuevo paciente</button>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="input-icon search">
+        <pd-icon name="search" [size]="16" />
+        <input class="input" type="search" placeholder="Buscar por nombre, email o teléfono" [value]="q()" (input)="q.set($any($event.target).value); syncUrl()" aria-label="Buscar pacientes" />
+      </div>
+
+      <select class="select journey-select" [value]="journey()" (change)="journey.set($any($event.target).value); syncUrl()" aria-label="Filtrar por journey">
+        <option value="">Todos los journeys</option>
+        @for (t of store.templates(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+      </select>
+
+      <div class="segmented" role="tablist" aria-label="Quién actúa">
+        @for (a of actors; track a) {
+          <button type="button" [class.active]="actor() === a" (click)="actor.set(a); syncUrl()">
+            @if (a) { <span class="seg-dot" [class]="'d-' + a"></span> }
+            {{ a ? actorLabel[a] : 'Todos' }}
+            <span class="seg-count">{{ actorCounts()[a] }}</span>
+          </button>
+        }
+      </div>
+
+      <button type="button" class="btn sm att-toggle" [class.btn-secondary]="attention() !== 'high'" [class.on]="attention() === 'high'" (click)="attention.set(attention() === 'high' ? '' : 'high'); syncUrl()">
+        <pd-icon name="triangle-alert" [size]="14" /> Atención alta
+      </button>
+
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-ghost sm" (click)="clearFilters()"><pd-icon name="x" [size]="14" /> Limpiar</button>
+      }
+    </div>
+
+    @if (error()) {
+      <div class="empty error">
+        <div class="empty-icon"><pd-icon name="circle-alert" [size]="22" /></div>
+        <h3>No se ha podido cargar</h3>
+        <p>{{ error() }}</p>
+        <button class="btn btn-secondary sm" (click)="load()"><pd-icon name="rotate-ccw" [size]="14" /> Reintentar</button>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th><button class="th-btn" (click)="setSort('name')">Paciente <pd-icon [name]="sortIcon('name')" [size]="12" /></button></th>
+              <th>Tratamiento</th>
+              <th><button class="th-btn" (click)="setSort('stage')">Etapa actual <pd-icon [name]="sortIcon('stage')" [size]="12" /></button></th>
+              <th>Quién actúa</th>
+              <th class="right"><button class="th-btn" (click)="setSort('days')">En etapa <pd-icon [name]="sortIcon('days')" [size]="12" /></button></th>
+              <th><button class="th-btn" (click)="setSort('appointment')">Próxima cita <pd-icon [name]="sortIcon('appointment')" [size]="12" /></button></th>
+              <th class="right"><button class="th-btn" (click)="setSort('inquiries')">Consultas <pd-icon [name]="sortIcon('inquiries')" [size]="12" /></button></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
+                <tr>
+                  <td><div class="row"><div class="skeleton circle" style="width: 34px; height: 34px"></div><div><div class="skeleton line" style="width: 130px"></div><div class="skeleton line" style="width: 170px; margin-top: 6px"></div></div></div></td>
+                  <td><div class="skeleton line" style="width: 120px"></div></td>
+                  <td><div class="skeleton line" style="width: 150px"></div></td>
+                  <td><div class="skeleton line" style="width: 70px"></div></td>
+                  <td><div class="skeleton line" style="width: 40px; margin-left: auto"></div></td>
+                  <td><div class="skeleton line" style="width: 90px"></div></td>
+                  <td><div class="skeleton line" style="width: 30px; margin-left: auto"></div></td>
+                </tr>
+              }
+            } @else {
+              @for (p of rows(); track p.id) {
+                <tr class="clickable" (click)="open(p)" (keydown.enter)="open(p)" tabindex="0">
+                  <td>
+                    <div class="person">
+                      <span class="av-wrap">
+                        <pd-avatar [name]="fullName(p)" [color]="p.avatarColor" [size]="34" />
+                        @if (p.attention === 'high') { <span class="att-ring" title="Atención alta"></span> }
+                      </span>
+                      <div class="min0">
+                        <div class="name">{{ fullName(p) }}</div>
+                        <div class="meta truncate">{{ p.email }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="treat"><span class="treat-dot" [style.background]="p.journeyColor"></span><span class="truncate">{{ p.journeyTitle }}</span></div>
+                  </td>
+                  <td class="stage-cell">
+                    <div class="stage-top">
+                      <span class="stage-name truncate">{{ p.currentStage }}</span>
+                      <span class="stage-n">{{ p.currentStageIndex + 1 }}/{{ p.totalStages }}</span>
+                    </div>
+                    <pd-stage-bar [current]="p.currentStageIndex" [total]="p.totalStages" [color]="p.journeyColor" />
+                  </td>
+                  <td>
+                    <pd-actor-chip [actor]="p.actor" [small]="true" />
+                    @if (p.actor === 'patient' && p.pendingPatientActions) {
+                      <div class="xs subtle mt2">{{ p.pendingPatientActions }} tarea{{ p.pendingPatientActions > 1 ? 's' : '' }} pendiente{{ p.pendingPatientActions > 1 ? 's' : '' }}</div>
+                    }
+                  </td>
+                  <td class="right">
+                    <span class="days" [class.over]="isOverdue(p)" [title]="typicalDays(p) != null ? 'Duración típica: ' + typicalDays(p) + ' días' : ''">
+                      @if (isOverdue(p)) { <pd-icon name="clock" [size]="12" /> }
+                      {{ p.daysInStage }} d
+                    </span>
+                    @if (typicalDays(p) != null) { <div class="xs subtle">típico {{ typicalDays(p) }} d</div> }
+                  </td>
+                  <td>
+                    @if (p.nextAppointment; as a) {
+                      <div class="appt">
+                        <span class="appt-day" [class.today]="fmtRelativeDay(a.date) === 'Hoy'">{{ fmtRelativeDay(a.date) }} · {{ fmtTime(a.date) }}</span>
+                        <span class="xs subtle truncate">{{ a.title }}</span>
+                      </div>
+                    } @else {
+                      <span class="subtle">—</span>
+                    }
+                  </td>
+                  <td class="right">
+                    @if (p.openInquiries) { <span class="badge" [class.danger]="p.attention === 'high'">{{ p.openInquiries }}</span> }
+                    @else { <span class="subtle">0</span> }
+                  </td>
+                </tr>
+              } @empty {
+                <tr class="no-hover">
+                  <td colspan="7">
+                    <div class="empty">
+                      <div class="empty-icon"><pd-icon name="search" [size]="22" /></div>
+                      <h3>{{ hasFilters() ? 'Ningún paciente coincide' : 'Todavía no hay pacientes' }}</h3>
+                      <p>{{ hasFilters() ? 'Prueba a quitar algún filtro o cambia la búsqueda.' : 'Crea el primer paciente y asígnale un journey.' }}</p>
+                      @if (hasFilters()) { <button class="btn btn-secondary sm" (click)="clearFilters()">Limpiar filtros</button> }
+                      @else { <button class="btn btn-primary sm" (click)="store.newPatientOpen.set(true)"><pd-icon name="user-plus" [size]="14" /> Nuevo paciente</button> }
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!loading() && rows().length) {
+        <div class="card-foot small muted">Mostrando {{ rows().length }} de {{ all().length }} pacientes</div>
+      }
+    }
+  </div>
+</div>

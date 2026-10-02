@@ -1,0 +1,149 @@
+.top {
+  padding-top: 8px;
+}
+
+.me {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 0 24px;
+
+  .pd-avatar {
+    box-shadow:
+      0 0 0 4px #fff,
+      0 14px 30px -12px rgba(11, 34, 48, 0.45);
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 800;
+    margin-top: 16px;
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 14px;
+  }
+}
+
+.label {
+  margin: 22px 4px 10px;
+  font-family: var(--pd-font-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--pd-text-2);
+}
+
+.list {
+  padding-top: 4px;
+  padding-bottom: 4px;
+
+  .pd-row__body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pd-row__meta {
+    margin-top: 0;
+  }
+}
+
+.foot-note {
+  margin: 10px 6px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--pd-text-3);
+}
+
+.clinic-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  strong {
+    font-family: var(--pd-font-title);
+    font-size: 16px;
+  }
+
+  span {
+    font-size: 13.5px;
+  }
+}
+
+.clinic-logo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: var(--pd-primary);
+  color: #fff;
+  font-family: var(--pd-font-title);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  margin-top: 16px;
+  border-radius: 14px;
+  background: var(--pd-primary-softer);
+  color: var(--pd-primary);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 54px;
+  margin-top: 28px;
+  border-radius: 18px;
+  border: 1px solid #fecaca;
+  background: #fff;
+  color: var(--pd-danger);
+  font: inherit;
+  font-weight: 700;
+  font-size: 15.5px;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 20px;
+  }
+
+  &:active {
+    background: #fef2f2;
+  }
+}
+
+.version {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 26px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--pd-text-3);
+
+  ion-icon {
+    font-size: 18px;
+  }
+}

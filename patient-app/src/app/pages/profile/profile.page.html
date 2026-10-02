@@ -1,0 +1,93 @@
+<ion-header class="pd-header" [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/inicio" text="Atrás"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Mi perfil</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="pd-page top">
+    @if (p(); as pt) {
+      <section class="me pd-enter">
+        <span class="pd-avatar pd-avatar--lg" [style.background]="pt.avatarColor">{{ initials() }}</span>
+        <h1>{{ pt.firstName }} {{ pt.lastName }}</h1>
+        <p class="pd-muted">Paciente de {{ store.clinic()?.name || 'la clínica' }}</p>
+      </section>
+
+      <h4 class="label">Mis datos</h4>
+      <section class="pd-card list pd-enter" style="--i: 1">
+        <div class="pd-row">
+          <span class="pd-icon pd-icon--sm pd-icon--muted"><ion-icon name="mail"></ion-icon></span>
+          <span class="pd-row__body"><span class="pd-row__meta">Email</span><span class="pd-row__title">{{ pt.email }}</span></span>
+        </div>
+        <div class="pd-row">
+          <span class="pd-icon pd-icon--sm pd-icon--muted"><ion-icon name="call"></ion-icon></span>
+          <span class="pd-row__body"><span class="pd-row__meta">Teléfono</span><span class="pd-row__title">{{ pt.phone }}</span></span>
+        </div>
+        <div class="pd-row">
+          <span class="pd-icon pd-icon--sm pd-icon--muted"><ion-icon name="calendar"></ion-icon></span>
+          <span class="pd-row__body"><span class="pd-row__meta">Fecha de nacimiento</span><span class="pd-row__title">{{ birth() }}</span></span>
+        </div>
+      </section>
+      <p class="foot-note">¿Algún dato no es correcto? Avísanos desde Consultas › Otro › Datos personales.</p>
+
+      @if (store.journey(); as j) {
+        <h4 class="label">Mi tratamiento</h4>
+        <section class="pd-card list pd-enter" style="--i: 2">
+          <div class="pd-row">
+            <span class="pd-icon pd-icon--sm"><ion-icon name="pulse"></ion-icon></span>
+            <span class="pd-row__body">
+              <span class="pd-row__title">{{ j.title }}</span>
+              <span class="pd-row__meta">{{ j.specialty }} · desde el {{ since() }}</span>
+            </span>
+          </div>
+          @if (professional(); as pr) {
+            <div class="pd-row">
+              <span class="pd-avatar" [style.background]="pr.color">{{ pr.initials }}</span>
+              <span class="pd-row__body">
+                <span class="pd-row__title">{{ pr.name }}</span>
+                <span class="pd-row__meta">{{ pr.role }} · Tu profesional de referencia</span>
+              </span>
+            </div>
+          }
+        </section>
+      }
+    } @else {
+      <div class="me">
+        <span class="pd-skel" style="width: 72px; height: 72px; border-radius: 50%"></span>
+        <span class="pd-skel" style="width: 180px; height: 24px; margin-top: 14px"></span>
+      </div>
+      <div class="pd-skel" style="height: 180px; border-radius: 24px"></div>
+    }
+
+    @if (store.clinic(); as c) {
+      <h4 class="label">Mi clínica</h4>
+      <section class="pd-card clinic pd-enter" style="--i: 3">
+        <div class="clinic-top">
+          <span class="clinic-logo">{{ c.logoInitials }}</span>
+          <div>
+            <strong>{{ c.name }}</strong>
+            <span class="pd-muted">{{ c.city }}</span>
+          </div>
+        </div>
+        <a class="call" [href]="'tel:' + c.phone">
+          <ion-icon name="call"></ion-icon>
+          Llamar · {{ c.phone }}
+        </a>
+      </section>
+    }
+
+    <button type="button" class="logout pd-enter" style="--i: 4" (click)="logout()">
+      <ion-icon name="log-out-outline"></ion-icon>
+      Cerrar sesión
+    </button>
+
+    <p class="version">
+      <ion-icon name="shield-checkmark"></ion-icon>
+      Portal Doc · versión 1.0.0<br />
+      Tus datos de salud están protegidos conforme al RGPD.
+    </p>
+  </div>
+</ion-content>
